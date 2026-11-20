@@ -1,0 +1,30 @@
+Entities:
+  - Id: Garage
+    Type: DashboardPanel
+    Children:
+      - Id: PowerSwitch
+        Type: Switch
+        Label: Power
+
+      - Id: GarageButton
+        Type: PushButton
+        Label: Garage
+
+      - Id: ToggleR3Button
+        Type: PushButton
+        Label: Toggle R3
+
+      - Id: R3Indicator
+        Type: Indicator
+        Label: R3
+        Value: !expr CWT.R3
+
+  - Id: GarageRelayTimer
+    Type: Timer
+    Delay: 0.5
+    Start: !expr PowerSwitch && GarageButton
+
+  - Id: R3Toggle
+    Type: Memory
+    Set: !expr ToggleR3Button
+    Value: !expr "!R3Toggle"

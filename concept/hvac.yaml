@@ -1,0 +1,30 @@
+Entities:
+  - Id: HVAC
+    Type: Card
+    Children:
+      - Id: HvacSwitch
+        Type: Switch
+        Label: Power
+
+      - Id: CoolingMode
+        Type: Switch
+        Label: Cooling Mode
+
+      - Id: Demand
+        Type: Indicator
+        Value: !expr HvacSwitch && DemandOnTimer
+
+      - Id: CoolingIndicator
+        Type: Indicator
+        Label: Cooling Active
+        Value: !expr Demand && CoolingMode
+
+  - Id: DemandOnTimer
+    Type: Timer
+    Delay: 5
+    Start: !expr "!DemandOffTimer"
+
+  - Id: DemandOffTimer
+    Type: Timer
+    Delay: 10
+    Start: !expr "!DemandOnTimer"

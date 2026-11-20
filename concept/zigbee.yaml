@@ -1,0 +1,41 @@
+Entities:
+  - Id: MqttBroker
+    Type: MqttBroker
+    Host: 192.168.0.5
+    Port: 1883
+    Children:
+      - Id: KitchenButton
+        Type: Zigbee2MqttDevice
+        DeviceName: Kitchen Button
+
+      - Id: KitchenSocket
+        Type: Zigbee2MqttDevice
+        DeviceName: Kitchen Socket
+        Properties:
+          - Name: SocketPower
+            Key: power
+            Type: RO
+          - Name: SocketCurrent
+            Key: current
+            Type: RO
+
+      - Id: TestShutter
+        Type: Zigbee2MqttDevice
+        DeviceName: Test Shutter
+        Properties:
+          - Name: Position
+            Key: position_cover
+            Type: RW
+
+      - Id: NorthRoomShutter
+        Type: Zigbee2MqttDevice
+        DeviceName: Upstairs North Room Shutter
+        Left: !expr "CWT.DI1 ? 50 : 0"
+        Right: !expr "CWT.DI1 ? 100 : 0"
+        Properties:
+          - Name: Left
+            Key: position_cover_left
+            Type: RW
+          - Name: Right
+            Key: position_cover_right
+            type: RW
