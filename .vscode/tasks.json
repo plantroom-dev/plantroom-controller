@@ -1,0 +1,22 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Vite",
+      "type": "process",
+      "command": "sh",
+      "args": ["-c", "make ci && cd frontend && exec node node_modules/vite/bin/vite.js"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "presentation": { "reveal": "silent" },
+      "isBackground": true,
+      "problemMatcher": {
+        "pattern": { "regexp": "(?!)", "kind": "file", "file": 1, "message": 2 },
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": "\\bVITE\\b",
+          "endsPattern": "ready in"
+        }
+      }
+    }
+  ]
+}
