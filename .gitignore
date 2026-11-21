@@ -1,0 +1,4 @@
+backend/__debug_bin*
+backend/data/
+frontend/dist/
+frontend/node_modules/
