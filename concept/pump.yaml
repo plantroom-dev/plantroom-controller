@@ -1,0 +1,35 @@
+Entities:
+  - Id: PumpPanel
+    Type: DashboardPanel
+    Children:
+      - Id: PumpSwitch
+        Type: Switch
+        Label: Pump
+        Input: !expr Pump.Value
+        Notes: >
+          This switch controls the pump manually, but also serves as indicator, because it switches off automatically
+          when the pump stops. When the Input is updated, Output will follow on the next tick.
+
+  - Id: PumpTimer
+    Duration: 120s
+    Start: !expr PumpSwitch.Output || KitchenButton.Action == "pressed"
+    Reset: !expr "!PumpSwitch.Output"
+    Notes: >
+      The timer can be used as the control signal for the pump, because it can be configured to be active only for a
+      specifc duration.
+
+  - Id: KitchenButton
+    Type: Zigbee2MqttDevice
+    DeviceName: Kitchen Button
+    Notes: >
+      Each Zigbee2MqttDevice has an Action property which is `nil` by default, but when there's a device action like
+      'pressed' or 'long_pressed', the Action property will be set to that value for a tick.
+
+  - Id: Pump
+    Type: Zigbee2MqttDevice
+    DeviceName: DHW Circulating Pump
+    SetRelay: !expr PumpTimer.Active
+    Properties:
+      - Name: Relay
+        Key: relay
+        Type: RW

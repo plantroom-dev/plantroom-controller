@@ -6,12 +6,21 @@ import (
 	"net/http"
 	"os"
 	"time"
+
+	"plantroom-controller/config"
 )
 
 func main() {
 	addr := flag.String("addr", "127.0.0.1:5000", "HTTP listen address")
 	ui := flag.String("ui-dir", "www", "directory containing the built frontend")
+	configDir := flag.String("config-dir", "../concept", "directory containing controller YAML files")
 	flag.Parse()
+
+	documents, err := config.LoadDir(*configDir)
+	if err != nil {
+		log.Fatal(err)
+	}
+	log.Printf("Loaded %d configuration files from %s", len(documents), *configDir)
 
 	pwd, _ := os.Getwd()
 	log.Printf("Current directory: %s", pwd)

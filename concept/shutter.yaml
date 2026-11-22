@@ -1,0 +1,27 @@
+Entities:
+  - Id: ShutterPanel
+    Type: DashboardPanel
+    Children:
+      - Id: ShutterPositionDisplay
+        Type: NumberDisplay
+        Label: Position
+        Value: !expr Shutter.Position
+
+  - Id: ShutterPositionChanged
+    Type: ChangeDetector
+    Input: !expr Shutter.Position
+
+  - Id: ShutterResetDelay
+    Type: Timer
+    Duration: 120s
+    Start: !expr ShutterPositionChanged.Output
+    Reset: !expr Shutter.Position == 50
+
+  - Id: Shutter
+    Type: Zigbee2MqttDevice
+    DeviceName: Bedroom Shutter
+    SetPosition: !expr "ShutterResetDelay.Completed ? 50 : null"
+    Properties:
+      - Name: Position
+        Key: position_cover
+        Type: RW
