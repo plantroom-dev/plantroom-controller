@@ -1,17 +1,17 @@
-package main
+package engine
 
 import (
-	"plantroom-controller/entities"
+	"plantroom-controller/engine/model"
 	"time"
 )
 
 type Write struct {
-	Property *entities.Property
+	Property *model.Property
 	Value    any
 }
 
 type binding struct {
-	target *entities.Property
+	target *model.Property
 	eval   func() any
 
 	// Temporary storage for the evaluation result until all the expressions are caculated
@@ -19,21 +19,21 @@ type binding struct {
 }
 
 type Runtime struct {
-	entities   []entities.Entity
-	properties []*entities.Property
+	entities   []model.Entity
+	properties []*model.Property
 	bindings   []binding
 }
 
-func NewRuntime(entityList ...entities.Entity) *Runtime {
-	var all []*entities.Property
-	for _, e := range entityList {
+func NewRuntime(entities ...model.Entity) *Runtime {
+	var all []*model.Property
+	for _, e := range entities {
 		all = append(all, e.GetProperties()...)
 	}
 
-	return &Runtime{entities: entityList, properties: all}
+	return &Runtime{entities: entities, properties: all}
 }
 
-func (r *Runtime) Bind(target *entities.Property, eval func() any) {
+func (r *Runtime) Bind(target *model.Property, eval func() any) {
 	r.bindings = append(r.bindings, binding{target: target, eval: eval})
 }
 

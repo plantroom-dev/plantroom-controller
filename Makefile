@@ -7,7 +7,7 @@ frontend_inputs := frontend/index.html frontend/vite.config.ts $(wildcard fronte
 build: backend frontend
 
 test:
-	cd backend && go test
+	cd backend && go test ./...
 
 run: build
 	cd backend && ./plantroom-controller --ui-dir ../frontend/dist

@@ -1,15 +1,15 @@
-package main
+package engine
 
 import (
-	"plantroom-controller/entities"
+	"plantroom-controller/engine/model"
 	"testing"
 	"time"
 )
 
 func TestPumpTrace(t *testing.T) {
-	button := entities.NewButton()
-	relay := entities.NewVariable()
-	pump := entities.NewTimer()
+	button := model.NewButton()
+	relay := model.NewVariable()
+	pump := model.NewTimer()
 	pump.Duration.Value = 120 * time.Second
 
 	r := NewRuntime(relay, pump)
@@ -37,9 +37,9 @@ func TestPumpTrace(t *testing.T) {
 }
 
 func TestBindingsSampleTogether(t *testing.T) {
-	source := entities.NewVariable()
-	mirror := entities.NewVariable()
-	detector := entities.NewChangeDetector()
+	source := model.NewVariable()
+	mirror := model.NewVariable()
+	detector := model.NewChangeDetector()
 
 	r := NewRuntime(detector)
 	r.Bind(&mirror.Value, func() any { return source.Value.Value })
