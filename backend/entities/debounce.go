@@ -1,4 +1,6 @@
-package model
+package entities
+
+import "time"
 
 var _ Entity = (*debounce)(nil)
 
@@ -7,16 +9,16 @@ type debounce struct {
 	duration Property
 	output   Property
 
-	remaining int
+	remaining time.Duration
 }
 
-func (d *debounce) getProperties() []*Property {
+func (d *debounce) GetProperties() []*Property {
 	return []*Property{&d.input, &d.duration, &d.output}
 }
 
-func (d *debounce) update(dt int) {
+func (d *debounce) Update(dt time.Duration) {
 	if d.input.Changed {
-		d.remaining = d.duration.Int()
+		d.remaining = d.duration.Duration()
 	} else if d.remaining > 0 {
 		d.remaining -= dt
 		if d.remaining <= 0 {

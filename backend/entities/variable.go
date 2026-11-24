@@ -1,14 +1,28 @@
-package model
+package entities
+
+import "time"
+
+var variableValue = PropertyDefinition{
+	Name: "Value",
+	Kind: PropertyKindInput,
+	Type: PropertyTypeAny,
+}
+
+func NewVariable() *variable {
+	return &variable{
+		Value: Property{Definition: &variableValue},
+	}
+}
 
 var _ Entity = (*variable)(nil)
 
 type variable struct {
-	value Property
+	Value Property
 }
 
-func (v *variable) getProperties() []*Property {
-	return []*Property{&v.value}
+func (v *variable) GetProperties() []*Property {
+	return []*Property{&v.Value}
 }
 
-func (v *variable) update(dt int) {
+func (v *variable) Update(dt time.Duration) {
 }

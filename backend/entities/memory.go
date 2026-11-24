@@ -1,4 +1,6 @@
-package model
+package entities
+
+import "time"
 
 var _ Entity = (*memory)(nil)
 
@@ -9,11 +11,11 @@ type memory struct {
 	output Property
 }
 
-func (m *memory) getProperties() []*Property {
+func (m *memory) GetProperties() []*Property {
 	return []*Property{&m.set, &m.reset, &m.input, &m.output}
 }
 
-func (m *memory) update(dt int) {
+func (m *memory) Update(dt time.Duration) {
 	if m.reset.Bool() {
 		m.output.Value = nil
 	} else if m.set.Bool() && m.set.Changed {

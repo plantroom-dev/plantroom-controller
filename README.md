@@ -33,6 +33,7 @@ Features:
 This project uses Go, Node.js, npm and Make. The Makefile provides the following targets for a quick start:
 
 - `make` builds the backend and frontend.
+- `make test` runs the Go unit tests.
 - `make run` builds everything and runs the controller. The full application will be available at http://localhost:5000. It runs `npm ci` and rebuilds the frontend if a source file has changed since the last time.
 - `make vite` starts the Vite dev server at http://localhost:3000 with hot-reload. It runs `npm ci` if necessary, but it doesn't start the backend. You have to run `make run` separately for that.
 

@@ -1,4 +1,6 @@
-package model
+package entities
+
+import "time"
 
 var changeDetectorDefinition = EntityDefinition{
 	Name:        "Change detector",
@@ -19,26 +21,26 @@ var changeDetectorOutput = PropertyDefinition{
 
 func NewChangeDetector() *changeDetector {
 	return &changeDetector{
-		input:  Property{Definition: &changeDetectorInput},
-		output: Property{Definition: &changeDetectorOutput},
+		Input:  Property{Definition: &changeDetectorInput},
+		Output: Property{Definition: &changeDetectorOutput},
 	}
 }
 
 var _ Entity = (*changeDetector)(nil)
 
 type changeDetector struct {
-	input  Property
-	output Property
+	Input  Property
+	Output Property
 }
 
-func (cd *changeDetector) getProperties() []*Property {
-	return []*Property{&cd.input, &cd.output}
+func (cd *changeDetector) GetProperties() []*Property {
+	return []*Property{&cd.Input, &cd.Output}
 }
 
-func (cd *changeDetector) update(dt int) {
-	if cd.input.Changed {
-		cd.output.Value = true
-	} else if cd.output.Bool() == true {
-		cd.output.Value = false
+func (cd *changeDetector) Update(dt time.Duration) {
+	if cd.Input.Changed {
+		cd.Output.Value = true
+	} else if cd.Output.Bool() == true {
+		cd.Output.Value = false
 	}
 }

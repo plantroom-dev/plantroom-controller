@@ -1,4 +1,6 @@
-package model
+package entities
+
+import "time"
 
 type EntityDefinition struct {
 	Name        string
@@ -46,7 +48,12 @@ func (p *Property) Int() int {
 	return value
 }
 
+func (p *Property) Duration() time.Duration {
+	value, _ := p.Value.(time.Duration)
+	return value
+}
+
 type Entity interface {
-	getProperties() []*Property
-	update(dt int)
+	GetProperties() []*Property
+	Update(dt time.Duration)
 }

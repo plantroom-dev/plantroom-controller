@@ -1,10 +1,13 @@
-.PHONY: build run backend frontend vite ci
+.PHONY: build test run backend frontend vite ci
 
 install_stamp := frontend/node_modules/.installed
 frontend_output := frontend/dist/index.html
 frontend_inputs := frontend/index.html frontend/vite.config.ts $(wildcard frontend/tsconfig*.json) $(shell find frontend/src)
 
 build: backend frontend
+
+test:
+	cd backend && go test
 
 run: build
 	cd backend && ./plantroom-controller --ui-dir ../frontend/dist
