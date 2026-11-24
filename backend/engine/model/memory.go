@@ -17,8 +17,8 @@ func (m *memory) GetProperties() []*Property {
 
 func (m *memory) Update(dt time.Duration) {
 	if m.reset.Bool() {
-		m.output.Value = nil
+		m.output.Set(nil)
 	} else if m.set.Bool() && m.set.Changed {
-		m.output.Value = m.input.Value
+		m.output.Set(m.input.Value)
 	}
 }

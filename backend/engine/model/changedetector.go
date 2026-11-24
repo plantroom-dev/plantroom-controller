@@ -39,8 +39,8 @@ func (cd *changeDetector) GetProperties() []*Property {
 
 func (cd *changeDetector) Update(dt time.Duration) {
 	if cd.Input.Changed {
-		cd.Output.Value = true
+		cd.Output.Set(true)
 	} else if cd.Output.Bool() == true {
-		cd.Output.Value = false
+		cd.Output.Set(false)
 	}
 }

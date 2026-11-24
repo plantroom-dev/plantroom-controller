@@ -52,13 +52,13 @@ func (t *timer) GetProperties() []*Property {
 
 func (t *timer) Update(dt time.Duration) {
 	if t.Start.Bool() && (!t.Active.Bool() || t.Restartable.Bool()) {
-		t.Active.Value = true
+		t.Active.Set(true)
 		t.remaining = t.Duration.Duration()
 	} else if t.Active.Bool() {
 		t.remaining -= dt
 		if t.remaining <= 0 {
 			t.remaining = 0
-			t.Active.Value = false
+			t.Active.Set(false)
 		}
 	}
 }

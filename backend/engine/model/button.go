@@ -28,6 +28,6 @@ func (b *button) Update(dt time.Duration) {
 	// The pressed property will be set by external input, we have to set it back so the pressed property is true only
 	// for a tick.
 	if b.Pressed.Bool() {
-		b.Pressed.Value = false
+		b.Pressed.Set(false)
 	}
 }

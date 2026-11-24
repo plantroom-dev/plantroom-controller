@@ -43,25 +43,22 @@ func (r *Runtime) Tick(dt time.Duration, writes ...Write) {
 		p.Changed = false
 	}
 
-	// Apply external inputs
-	for _, w := range writes {
-		w.Property.Value = w.Value
-	}
-
 	// Evaluate expressions
 	for i := range r.bindings {
 		b := &r.bindings[i]
 		b.pending = b.eval()
 	}
 	for _, b := range r.bindings {
-		if b.target.Value != b.pending {
-			b.target.Value = b.pending
-			b.target.Changed = true
-		}
+		b.target.Set(b.pending)
 	}
 
 	// Update entities
 	for _, e := range r.entities {
 		e.Update(dt)
+	}
+
+	// Apply external inputs
+	for _, w := range writes {
+		w.Property.Set(w.Value)
 	}
 }

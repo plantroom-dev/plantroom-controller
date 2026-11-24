@@ -53,6 +53,15 @@ func (p *Property) Duration() time.Duration {
 	return value
 }
 
+func (p *Property) Set(value any) {
+	if p.Value == value {
+		return
+	}
+
+	p.Value = value
+	p.Changed = true
+}
+
 type Entity interface {
 	GetProperties() []*Property
 	Update(dt time.Duration)
