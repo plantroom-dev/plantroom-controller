@@ -58,7 +58,7 @@ func (r *Runtime) Tick(dt time.Duration, writes ...Write) {
 		b.pending = b.expression.Eval(r.resolve)
 	}
 	for _, b := range r.bindings {
-		b.target.Set(b.pending)
+		setProperty(b.target, b.pending)
 	}
 
 	// Update entities
@@ -68,8 +68,16 @@ func (r *Runtime) Tick(dt time.Duration, writes ...Write) {
 
 	// Apply external inputs
 	for _, w := range writes {
-		w.Property.Set(w.Value)
+		setProperty(w.Property, w.Value)
 	}
+}
+
+func setProperty(prop *model.Property, value any) {
+	if prop.Definition.Type == model.PropertyTypeBool {
+		value = expr.Truthy(value)
+	}
+
+	prop.Set(value)
 }
 
 func (r *Runtime) resolve(name string) any {

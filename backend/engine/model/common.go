@@ -1,9 +1,6 @@
 package model
 
-import (
-	"plantroom-controller/engine/expr"
-	"time"
-)
+import "time"
 
 type EntityDefinition struct {
 	Name        string
@@ -46,7 +43,8 @@ func (p *Property) Value() any {
 }
 
 func (p *Property) Bool() bool {
-	return expr.Truthy(p.value)
+	value, _ := p.value.(bool)
+	return value
 }
 
 func (p *Property) Int() int {
