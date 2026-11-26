@@ -1,27 +1,37 @@
 package model
 
+var timerDefinition = EntityDefinition{
+	Name:        "Timer",
+	Description: "A countdown timer that can be used to implement delays or timeouts.",
+	Primary:     &timerActive,
+}
+
 var timerDuration = PropertyDefinition{
-	Name: "Duration",
-	Kind: PropertyKindInput,
-	Type: PropertyTypeInt,
+	Name:        "Duration",
+	Description: "Countdown duration in milliseconds. Read when the timer starts or restarts.",
+	Kind:        PropertyKindInput,
+	Type:        PropertyTypeInt,
 }
 
 var timerStart = PropertyDefinition{
-	Name: "Start",
-	Kind: PropertyKindInput,
-	Type: PropertyTypeBool,
+	Name:        "Start",
+	Description: "Starts the timer when when it changes to `true`. If `Restartable` is set, repeated start signals will restart the timer, otherwise they are ignored until the countdown is completed.",
+	Kind:        PropertyKindInput,
+	Type:        PropertyTypeBool,
 }
 
 var timerRestartable = PropertyDefinition{
-	Name: "Restartable",
-	Kind: PropertyKindInput,
-	Type: PropertyTypeBool,
+	Name:        "Restartable",
+	Description: "Allows the `Start` signal to restart an already running timer.",
+	Kind:        PropertyKindInput,
+	Type:        PropertyTypeBool,
 }
 
 var timerActive = PropertyDefinition{
-	Name: "Active",
-	Kind: PropertyKindOutput,
-	Type: PropertyTypeBool,
+	Name:        "Active",
+	Description: "It's `true` while the timer is running, otherwise it's `false`.",
+	Kind:        PropertyKindOutput,
+	Type:        PropertyTypeBool,
 }
 
 func NewTimer() *timer {
@@ -44,12 +54,16 @@ type timer struct {
 	remaining int
 }
 
+func (t *timer) Definition() *EntityDefinition {
+	return &timerDefinition
+}
+
 func (t *timer) GetProperties() []*Property {
 	return []*Property{&t.Duration, &t.Start, &t.Restartable, &t.Active}
 }
 
 func (t *timer) Update(dt int) {
-	if t.Start.Bool() && (!t.Active.Bool() || t.Restartable.Bool()) {
+	if t.Start.Bool() && t.Start.Changed && (!t.Active.Bool() || t.Restartable.Bool()) {
 		t.Active.Set(true)
 		t.remaining = t.Duration.Int()
 	} else if t.Active.Bool() {

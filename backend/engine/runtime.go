@@ -32,10 +32,15 @@ func NewRuntime(entities map[string]model.Entity) *Runtime {
 
 	for name, entity := range entities {
 		r.entities = append(r.entities, entity)
+		definition := entity.Definition()
 		for _, property := range entity.GetProperties() {
 			path := name + "." + property.Definition.Name
 			r.properties = append(r.properties, property)
 			r.byName[path] = property
+
+			if property.Definition == definition.Primary {
+				r.byName[name] = property
+			}
 		}
 	}
 

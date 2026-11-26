@@ -3,6 +3,7 @@ package model
 var debounceDefinition = EntityDefinition{
 	Name:        "Debounce",
 	Description: "Filters out quick changes by updating `Output` only after `Input` stays unchanged for `Duration`.",
+	Primary:     &debounceOutput,
 }
 
 var debounceInput = PropertyDefinition{
@@ -42,6 +43,10 @@ type debounce struct {
 	output   Property
 
 	remaining int
+}
+
+func (d *debounce) Definition() *EntityDefinition {
+	return &debounceDefinition
 }
 
 func (d *debounce) GetProperties() []*Property {

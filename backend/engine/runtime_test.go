@@ -24,13 +24,13 @@ func TestPumpTrace(t *testing.T) {
 	relay := model.NewVariable()
 
 	r := NewRuntime(map[string]model.Entity{
-		"button": button,
-		"timer":  timer,
-		"relay":  relay,
+		"Button": button,
+		"Timer":  timer,
+		"Relay":  relay,
 	})
 
-	r.Bind(&timer.Start, parse(t, "button.Pressed"))
-	r.Bind(&relay.Value, parse(t, "timer.Active"))
+	r.Bind(&timer.Start, parse(t, "Button"))
+	r.Bind(&relay.Value, parse(t, "Timer"))
 
 	type values struct {
 		pressed bool
@@ -69,8 +69,8 @@ func TestExpressionsSampleTogether(t *testing.T) {
 		"Detector": detector,
 	})
 
-	r.Bind(&mirror.Value, parse(t, "Source.Value"))
-	r.Bind(&detector.Input, parse(t, "Mirror.Value"))
+	r.Bind(&mirror.Value, parse(t, "Source"))
+	r.Bind(&detector.Input, parse(t, "Mirror"))
 
 	type values struct {
 		source         bool

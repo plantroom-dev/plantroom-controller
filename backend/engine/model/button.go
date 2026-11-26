@@ -3,6 +3,7 @@ package model
 var buttonDefinition = EntityDefinition{
 	Name:        "Button",
 	Description: "Creates a button on the dashboard that the user can interact with. It outputs `true` for one tick to indicate a button press.",
+	Primary:     &buttonPressed,
 }
 
 var buttonLabel = PropertyDefinition{
@@ -31,6 +32,10 @@ var _ Entity = (*button)(nil)
 type button struct {
 	Label   Property
 	Pressed Property
+}
+
+func (b *button) Definition() *EntityDefinition {
+	return &buttonDefinition
 }
 
 func (b *button) GetProperties() []*Property {

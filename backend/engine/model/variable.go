@@ -1,9 +1,16 @@
 package model
 
+var variableDefinition = EntityDefinition{
+	Name:        "Variable",
+	Description: "A place for a fixed value or a calculation that other expressions can reference.",
+	Primary:     &variableValue,
+}
+
 var variableValue = PropertyDefinition{
-	Name: "Value",
-	Kind: PropertyKindInput,
-	Type: PropertyTypeAny,
+	Name:        "Value",
+	Description: "A fixed value or a calculation that other expressions can reuse.",
+	Kind:        PropertyKindInput,
+	Type:        PropertyTypeAny,
 }
 
 func NewVariable() *variable {
@@ -16,6 +23,10 @@ var _ Entity = (*variable)(nil)
 
 type variable struct {
 	Value Property
+}
+
+func (v *variable) Definition() *EntityDefinition {
+	return &variableDefinition
 }
 
 func (v *variable) GetProperties() []*Property {

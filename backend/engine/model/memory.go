@@ -3,6 +3,7 @@ package model
 var memoryDefinition = EntityDefinition{
 	Name:        "Memory",
 	Description: "Stores a snapshot of `Input` when triggered by `Set` and holds it until the next trigger or reset.",
+	Primary:     &memoryOutput,
 }
 
 var memorySet = PropertyDefinition{
@@ -49,6 +50,10 @@ type memory struct {
 	reset  Property
 	input  Property
 	output Property
+}
+
+func (m *memory) Definition() *EntityDefinition {
+	return &memoryDefinition
 }
 
 func (m *memory) GetProperties() []*Property {

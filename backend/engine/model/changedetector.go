@@ -3,6 +3,7 @@ package model
 var changeDetectorDefinition = EntityDefinition{
 	Name:        "Change detector",
 	Description: "It outputs `true` for a tick whenever the input changes. This way a change of a value can be used as a trigger, like starting a timer.",
+	Primary:     &changeDetectorOutput,
 }
 
 var changeDetectorInput = PropertyDefinition{
@@ -31,6 +32,10 @@ var _ Entity = (*changeDetector)(nil)
 type changeDetector struct {
 	Input  Property
 	Output Property
+}
+
+func (cd *changeDetector) Definition() *EntityDefinition {
+	return &changeDetectorDefinition
 }
 
 func (cd *changeDetector) GetProperties() []*Property {

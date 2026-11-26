@@ -3,6 +3,7 @@ package model
 type EntityDefinition struct {
 	Name        string
 	Description string
+	Primary     *PropertyDefinition
 }
 
 type PropertyType int
@@ -60,6 +61,7 @@ func (p *Property) Set(value any) {
 }
 
 type Entity interface {
+	Definition() *EntityDefinition
 	GetProperties() []*Property
 	Update(dt int)
 }
