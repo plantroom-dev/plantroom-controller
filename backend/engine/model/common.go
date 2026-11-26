@@ -1,6 +1,10 @@
 package model
 
-import "time"
+import (
+	"time"
+
+	"plantroom-controller/engine/expr"
+)
 
 type EntityDefinition struct {
 	Name        string
@@ -39,8 +43,7 @@ type Property struct {
 }
 
 func (p *Property) Bool() bool {
-	value, _ := p.Value.(bool)
-	return value
+	return expr.Truthy(p.Value)
 }
 
 func (p *Property) Int() int {
