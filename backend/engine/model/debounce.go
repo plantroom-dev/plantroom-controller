@@ -22,7 +22,7 @@ func (d *debounce) Update(dt time.Duration) {
 	} else if d.remaining > 0 {
 		d.remaining -= dt
 		if d.remaining <= 0 {
-			d.output.Set(d.input.Value)
+			d.output.Set(d.input.Value())
 		}
 	}
 }

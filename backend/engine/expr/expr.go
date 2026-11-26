@@ -9,8 +9,11 @@ type node struct {
 }
 
 type Expression struct {
-	root *node
+	root   *node
+	source string
 }
+
+func (e *Expression) Source() string { return e.source }
 
 func (e *Expression) Eval(resolve func(name string) any) any {
 	if e.root == nil {

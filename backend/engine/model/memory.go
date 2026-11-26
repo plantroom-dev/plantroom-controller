@@ -19,6 +19,6 @@ func (m *memory) Update(dt time.Duration) {
 	if m.reset.Bool() {
 		m.output.Set(nil)
 	} else if m.set.Bool() && m.set.Changed {
-		m.output.Set(m.input.Value)
+		m.output.Set(m.input.Value())
 	}
 }

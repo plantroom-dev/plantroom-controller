@@ -1,10 +1,22 @@
 package engine
 
 import (
-	"plantroom-controller/engine/model"
 	"testing"
 	"time"
+
+	"plantroom-controller/engine/expr"
+	"plantroom-controller/engine/model"
 )
+
+func parse(t *testing.T, source string) *expr.Expression {
+	t.Helper()
+	e, err := expr.Parse(source)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return e
+}
 
 func TestPumpTrace(t *testing.T) {
 	button := model.NewButton()
@@ -12,9 +24,14 @@ func TestPumpTrace(t *testing.T) {
 	timer.Duration.Set(120 * time.Second)
 	relay := model.NewVariable()
 
-	r := NewRuntime(button, timer, relay)
-	r.Bind(&timer.Start, func() any { return button.Pressed.Value })
-	r.Bind(&relay.Value, func() any { return timer.Active.Value })
+	r := NewRuntime(map[string]model.Entity{
+		"button": button,
+		"timer":  timer,
+		"relay":  relay,
+	})
+
+	r.Bind(&timer.Start, parse(t, "button.Pressed"))
+	r.Bind(&relay.Value, parse(t, "timer.Active"))
 
 	type values struct {
 		pressed bool
@@ -42,14 +59,19 @@ func TestPumpTrace(t *testing.T) {
 	}
 }
 
-func TestBindingsSampleTogether(t *testing.T) {
+func TestExpressionsSampleTogether(t *testing.T) {
 	source := model.NewVariable()
 	mirror := model.NewVariable()
 	detector := model.NewChangeDetector()
 
-	r := NewRuntime(detector)
-	r.Bind(&mirror.Value, func() any { return source.Value.Value })
-	r.Bind(&detector.Input, func() any { return mirror.Value.Value })
+	r := NewRuntime(map[string]model.Entity{
+		"Source":   source,
+		"Mirror":   mirror,
+		"Detector": detector,
+	})
+
+	r.Bind(&mirror.Value, parse(t, "Source.Value"))
+	r.Bind(&detector.Input, parse(t, "Mirror.Value"))
 
 	type values struct {
 		source         bool

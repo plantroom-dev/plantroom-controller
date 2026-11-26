@@ -30,7 +30,7 @@ func Parse(source string) (*Expression, *ParserError) {
 		return nil, p.fail("expected end of expression")
 	}
 
-	return &Expression{n}, nil
+	return &Expression{root: n, source: source}, nil
 }
 
 type parser struct {

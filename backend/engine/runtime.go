@@ -1,8 +1,10 @@
 package engine
 
 import (
-	"plantroom-controller/engine/model"
 	"time"
+
+	"plantroom-controller/engine/expr"
+	"plantroom-controller/engine/model"
 )
 
 type Write struct {
@@ -11,30 +13,37 @@ type Write struct {
 }
 
 type binding struct {
-	target *model.Property
-	eval   func() any
-
-	// Temporary storage for the evaluation result until all the expressions are caculated
-	pending any
+	target     *model.Property
+	expression *expr.Expression
+	pending    any
 }
 
 type Runtime struct {
 	entities   []model.Entity
 	properties []*model.Property
+	byName     map[string]*model.Property
 	bindings   []binding
 }
 
-func NewRuntime(entities ...model.Entity) *Runtime {
-	var all []*model.Property
-	for _, e := range entities {
-		all = append(all, e.GetProperties()...)
+func NewRuntime(entities map[string]model.Entity) *Runtime {
+	r := &Runtime{
+		byName: map[string]*model.Property{},
 	}
 
-	return &Runtime{entities: entities, properties: all}
+	for name, entity := range entities {
+		r.entities = append(r.entities, entity)
+		for _, property := range entity.GetProperties() {
+			path := name + "." + property.Definition.Name
+			r.properties = append(r.properties, property)
+			r.byName[path] = property
+		}
+	}
+
+	return r
 }
 
-func (r *Runtime) Bind(target *model.Property, eval func() any) {
-	r.bindings = append(r.bindings, binding{target: target, eval: eval})
+func (r *Runtime) Bind(target *model.Property, expression *expr.Expression) {
+	r.bindings = append(r.bindings, binding{target: target, expression: expression})
 }
 
 func (r *Runtime) Tick(dt time.Duration, writes ...Write) {
@@ -46,7 +55,7 @@ func (r *Runtime) Tick(dt time.Duration, writes ...Write) {
 	// Evaluate expressions
 	for i := range r.bindings {
 		b := &r.bindings[i]
-		b.pending = b.eval()
+		b.pending = b.expression.Eval(r.resolve)
 	}
 	for _, b := range r.bindings {
 		b.target.Set(b.pending)
@@ -61,4 +70,8 @@ func (r *Runtime) Tick(dt time.Duration, writes ...Write) {
 	for _, w := range writes {
 		w.Property.Set(w.Value)
 	}
+}
+
+func (r *Runtime) resolve(name string) any {
+	return r.byName[name].Value()
 }

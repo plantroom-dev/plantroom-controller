@@ -1,9 +1,8 @@
 package model
 
 import (
-	"time"
-
 	"plantroom-controller/engine/expr"
+	"time"
 )
 
 type EntityDefinition struct {
@@ -38,30 +37,34 @@ type PropertyDefinition struct {
 
 type Property struct {
 	Definition *PropertyDefinition
-	Value      any
+	value      any
 	Changed    bool
 }
 
+func (p *Property) Value() any {
+	return p.value
+}
+
 func (p *Property) Bool() bool {
-	return expr.Truthy(p.Value)
+	return expr.Truthy(p.value)
 }
 
 func (p *Property) Int() int {
-	value, _ := p.Value.(int)
+	value, _ := p.value.(int)
 	return value
 }
 
 func (p *Property) Duration() time.Duration {
-	value, _ := p.Value.(time.Duration)
+	value, _ := p.value.(time.Duration)
 	return value
 }
 
 func (p *Property) Set(value any) {
-	if p.Value == value {
+	if p.value == value {
 		return
 	}
 
-	p.Value = value
+	p.value = value
 	p.Changed = true
 }
 
