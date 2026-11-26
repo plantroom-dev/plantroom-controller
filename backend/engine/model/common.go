@@ -1,7 +1,5 @@
 package model
 
-import "time"
-
 type EntityDefinition struct {
 	Name        string
 	Description string
@@ -52,11 +50,6 @@ func (p *Property) Int() int {
 	return value
 }
 
-func (p *Property) Duration() time.Duration {
-	value, _ := p.value.(time.Duration)
-	return value
-}
-
 func (p *Property) Set(value any) {
 	if p.value == value {
 		return
@@ -68,5 +61,5 @@ func (p *Property) Set(value any) {
 
 type Entity interface {
 	GetProperties() []*Property
-	Update(dt time.Duration)
+	Update(dt int)
 }

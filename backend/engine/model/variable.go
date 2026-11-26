@@ -1,7 +1,5 @@
 package model
 
-import "time"
-
 var variableValue = PropertyDefinition{
 	Name: "Value",
 	Kind: PropertyKindInput,
@@ -24,5 +22,5 @@ func (v *variable) GetProperties() []*Property {
 	return []*Property{&v.Value}
 }
 
-func (v *variable) Update(dt time.Duration) {
+func (v *variable) Update(dt int) {
 }

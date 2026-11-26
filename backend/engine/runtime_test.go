@@ -2,7 +2,6 @@ package engine
 
 import (
 	"testing"
-	"time"
 
 	"plantroom-controller/engine/expr"
 	"plantroom-controller/engine/model"
@@ -21,7 +20,7 @@ func parse(t *testing.T, source string) *expr.Expression {
 func TestPumpTrace(t *testing.T) {
 	button := model.NewButton()
 	timer := model.NewTimer()
-	timer.Duration.Set(120 * time.Second)
+	timer.Duration.Set(120_000)
 	relay := model.NewVariable()
 
 	r := NewRuntime(map[string]model.Entity{
@@ -39,7 +38,7 @@ func TestPumpTrace(t *testing.T) {
 		relay   bool
 	}
 	steps := []struct {
-		dt     time.Duration
+		dt     int
 		writes []Write
 		want   values
 	}{
@@ -47,7 +46,7 @@ func TestPumpTrace(t *testing.T) {
 		{0, []Write{{&button.Pressed, true}}, values{true, false, false}},
 		{0, nil, values{false, true, false}},
 		{0, nil, values{false, true, true}},
-		{120 * time.Second, nil, values{false, false, true}},
+		{120_000, nil, values{false, false, true}},
 		{0, nil, values{false, false, false}},
 	}
 	for i, s := range steps {

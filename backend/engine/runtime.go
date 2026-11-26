@@ -1,7 +1,7 @@
 package engine
 
 import (
-	"time"
+	"math"
 
 	"plantroom-controller/engine/expr"
 	"plantroom-controller/engine/model"
@@ -46,7 +46,7 @@ func (r *Runtime) Bind(target *model.Property, expression *expr.Expression) {
 	r.bindings = append(r.bindings, binding{target: target, expression: expression})
 }
 
-func (r *Runtime) Tick(dt time.Duration, writes ...Write) {
+func (r *Runtime) Tick(dt int, writes ...Write) {
 	// Clear changed flags
 	for _, p := range r.properties {
 		p.Changed = false
@@ -73,8 +73,22 @@ func (r *Runtime) Tick(dt time.Duration, writes ...Write) {
 }
 
 func setProperty(prop *model.Property, value any) {
-	if prop.Definition.Type == model.PropertyTypeBool {
+	switch prop.Definition.Type {
+	case model.PropertyTypeBool:
 		value = expr.Truthy(value)
+	case model.PropertyTypeInt:
+		if _, ok := value.(int); !ok {
+			value = nil
+		} else if f, ok := value.(float64); ok {
+			f = math.Trunc(f)
+			if f >= float64(math.MinInt) && f < -float64(math.MinInt) {
+				value = int(f)
+			} else {
+				value = nil
+			}
+		} else {
+			value = nil
+		}
 	}
 
 	prop.Set(value)

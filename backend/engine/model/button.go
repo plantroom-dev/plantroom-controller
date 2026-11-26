@@ -1,15 +1,27 @@
 package model
 
-import "time"
+var buttonDefinition = EntityDefinition{
+	Name:        "Button",
+	Description: "Creates a button on the dashboard that the user can interact with. It outputs `true` for one tick to indicate a button press.",
+}
+
+var buttonLabel = PropertyDefinition{
+	Name:        "Label",
+	Description: "The label of the button on the dashboard. The name of the entity will be used if the label is not specified.",
+	Kind:        PropertyKindConfig,
+	Type:        PropertyTypeString,
+}
 
 var buttonPressed = PropertyDefinition{
-	Name: "Pressed",
-	Kind: PropertyKindOutput,
-	Type: PropertyTypeBool,
+	Name:        "Pressed",
+	Description: "Becomes `true` for one tick after a button click, otherwise it's `false`.",
+	Kind:        PropertyKindOutput,
+	Type:        PropertyTypeBool,
 }
 
 func NewButton() *button {
 	return &button{
+		Label:   Property{Definition: &buttonLabel},
 		Pressed: Property{Definition: &buttonPressed},
 	}
 }
@@ -17,6 +29,7 @@ func NewButton() *button {
 var _ Entity = (*button)(nil)
 
 type button struct {
+	Label   Property
 	Pressed Property
 }
 
@@ -24,7 +37,7 @@ func (b *button) GetProperties() []*Property {
 	return []*Property{&b.Pressed}
 }
 
-func (b *button) Update(dt time.Duration) {
+func (b *button) Update(dt int) {
 	// The pressed property will be set by external input, we have to set it back so the pressed property is true only
 	// for a tick.
 	if b.Pressed.Bool() {

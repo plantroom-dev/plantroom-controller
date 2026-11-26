@@ -1,6 +1,38 @@
 package model
 
-import "time"
+var debounceDefinition = EntityDefinition{
+	Name:        "Debounce",
+	Description: "Filters out quick changes by updating `Output` only after `Input` stays unchanged for `Duration`.",
+}
+
+var debounceInput = PropertyDefinition{
+	Name:        "Input",
+	Description: "The value to monitor. Each change restarts the wait.",
+	Kind:        PropertyKindInput,
+	Type:        PropertyTypeAny,
+}
+
+var debounceDuration = PropertyDefinition{
+	Name:        "Duration",
+	Description: "How long `Input` must stay unchanged in milliseconds. A new duration takes effect the next time `Input` changes.",
+	Kind:        PropertyKindInput,
+	Type:        PropertyTypeInt,
+}
+
+var debounceOutput = PropertyDefinition{
+	Name:        "Output",
+	Description: "The last value that stayed unchanged for the full wait.",
+	Kind:        PropertyKindOutput,
+	Type:        PropertyTypeAny,
+}
+
+func NewDebounce() *debounce {
+	return &debounce{
+		input:    Property{Definition: &debounceInput},
+		duration: Property{Definition: &debounceDuration},
+		output:   Property{Definition: &debounceOutput},
+	}
+}
 
 var _ Entity = (*debounce)(nil)
 
@@ -9,16 +41,16 @@ type debounce struct {
 	duration Property
 	output   Property
 
-	remaining time.Duration
+	remaining int
 }
 
 func (d *debounce) GetProperties() []*Property {
 	return []*Property{&d.input, &d.duration, &d.output}
 }
 
-func (d *debounce) Update(dt time.Duration) {
+func (d *debounce) Update(dt int) {
 	if d.input.Changed {
-		d.remaining = d.duration.Duration()
+		d.remaining = d.duration.Int()
 	} else if d.remaining > 0 {
 		d.remaining -= dt
 		if d.remaining <= 0 {

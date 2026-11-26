@@ -1,7 +1,5 @@
 package model
 
-import "time"
-
 var timerDuration = PropertyDefinition{
 	Name: "Duration",
 	Kind: PropertyKindInput,
@@ -43,17 +41,17 @@ type timer struct {
 	Restartable Property
 	Active      Property
 
-	remaining time.Duration
+	remaining int
 }
 
 func (t *timer) GetProperties() []*Property {
 	return []*Property{&t.Duration, &t.Start, &t.Restartable, &t.Active}
 }
 
-func (t *timer) Update(dt time.Duration) {
+func (t *timer) Update(dt int) {
 	if t.Start.Bool() && (!t.Active.Bool() || t.Restartable.Bool()) {
 		t.Active.Set(true)
-		t.remaining = t.Duration.Duration()
+		t.remaining = t.Duration.Int()
 	} else if t.Active.Bool() {
 		t.remaining -= dt
 		if t.remaining <= 0 {

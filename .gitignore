@@ -1,4 +1,4 @@
-backend/__debug_bin*
+__debug_bin*
 backend/data/
 backend/plantroom-controller
 frontend/dist/

@@ -1,22 +1,22 @@
 package model
 
-import "time"
-
 var changeDetectorDefinition = EntityDefinition{
 	Name:        "Change detector",
-	Description: "It outputs `true` for the duration of a tick whenever the input changes. This way a change of a value can be used as a trigger, like starting a timer.",
+	Description: "It outputs `true` for a tick whenever the input changes. This way a change of a value can be used as a trigger, like starting a timer.",
 }
 
 var changeDetectorInput = PropertyDefinition{
-	Name: "Input",
-	Kind: PropertyKindInput,
-	Type: PropertyTypeAny,
+	Name:        "Input",
+	Description: "The value to watch.",
+	Kind:        PropertyKindInput,
+	Type:        PropertyTypeAny,
 }
 
 var changeDetectorOutput = PropertyDefinition{
-	Name: "Output",
-	Kind: PropertyKindOutput,
-	Type: PropertyTypeAny,
+	Name:        "Output",
+	Description: "Becomes `true` for one tick when `Input` changes, otherwise it's `false`.",
+	Kind:        PropertyKindOutput,
+	Type:        PropertyTypeAny,
 }
 
 func NewChangeDetector() *changeDetector {
@@ -37,7 +37,7 @@ func (cd *changeDetector) GetProperties() []*Property {
 	return []*Property{&cd.Input, &cd.Output}
 }
 
-func (cd *changeDetector) Update(dt time.Duration) {
+func (cd *changeDetector) Update(dt int) {
 	if cd.Input.Changed {
 		cd.Output.Set(true)
 	} else if cd.Output.Bool() == true {
