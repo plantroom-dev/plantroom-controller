@@ -1,4 +1,4 @@
-package config
+package program
 
 import (
 	"fmt"
@@ -10,7 +10,7 @@ import (
 	"go.yaml.in/yaml/v3"
 )
 
-type Document struct {
+type File struct {
 	Path      string
 	Notes     string
 	Templates []Template
@@ -35,27 +35,27 @@ type Value struct {
 	Line       int
 }
 
-func Parse(source, path string) (*Document, error) {
-	var raw documentDoc
+func Parse(source, path string) (*File, error) {
+	var raw rawFile
 	if err := yaml.Unmarshal([]byte(source), &raw); err != nil {
 		return nil, err
 	}
 
-	doc, err := raw.export(path)
+	file, err := raw.export(path)
 	if err != nil {
 		return nil, err
 	}
 
-	return &doc, nil
+	return &file, nil
 }
 
-func LoadDir(dir string) ([]Document, error) {
+func LoadDir(dir string) ([]File, error) {
 	entries, err := os.ReadDir(dir)
 	if err != nil {
 		return nil, err
 	}
 
-	var docs []Document
+	var files []File
 	for _, entry := range entries {
 		ext := filepath.Ext(entry.Name())
 		if entry.IsDir() || (ext != ".yaml" && ext != ".yml") {
@@ -67,53 +67,53 @@ func LoadDir(dir string) ([]Document, error) {
 			return nil, err
 		}
 
-		doc, err := Parse(string(data), path)
+		file, err := Parse(string(data), path)
 		if err != nil {
 			return nil, err
 		}
 
-		docs = append(docs, *doc)
+		files = append(files, *file)
 	}
 
-	return docs, nil
+	return files, nil
 }
 
-type documentDoc struct {
+type rawFile struct {
 	Notes     string        `yaml:"Notes"`
-	Templates []templateDoc `yaml:"Templates"`
-	Entities  []entityDoc   `yaml:"Entities"`
+	Templates []rawTemplate `yaml:"Templates"`
+	Entities  []rawEntity   `yaml:"Entities"`
 }
 
-type templateDoc struct {
+type rawTemplate struct {
 	Name     string      `yaml:"Name"`
-	Children []entityDoc `yaml:"Children"`
+	Children []rawEntity `yaml:"Children"`
 }
 
-type entityDoc struct {
+type rawEntity struct {
 	ID       string               `yaml:"Id"`
 	Type     string               `yaml:"Type"`
-	Children []entityDoc          `yaml:"Children"`
+	Children []rawEntity          `yaml:"Children"`
 	Fields   map[string]yaml.Node `yaml:",inline"`
 }
 
-func (d documentDoc) export(path string) (Document, error) {
-	doc := Document{Path: path, Notes: d.Notes}
+func (d rawFile) export(path string) (File, error) {
+	file := File{Path: path, Notes: d.Notes}
 	for i, t := range d.Templates {
 		children, err := exportEntities(t.Children, fmt.Sprintf("Templates[%d].Children", i))
 		if err != nil {
-			return Document{}, err
+			return File{}, err
 		}
-		doc.Templates = append(doc.Templates, Template{Name: t.Name, Children: children})
+		file.Templates = append(file.Templates, Template{Name: t.Name, Children: children})
 	}
 	entities, err := exportEntities(d.Entities, "Entities")
 	if err != nil {
-		return Document{}, err
+		return File{}, err
 	}
-	doc.Entities = entities
-	return doc, nil
+	file.Entities = entities
+	return file, nil
 }
 
-func exportEntities(raws []entityDoc, where string) ([]Entity, error) {
+func exportEntities(raws []rawEntity, where string) ([]Entity, error) {
 	if len(raws) == 0 {
 		// We're intentionally using nil instead of an empty slice to allow us to use reflect.DeepEqual in unit tests.
 		return nil, nil
@@ -130,7 +130,7 @@ func exportEntities(raws []entityDoc, where string) ([]Entity, error) {
 	return entities, nil
 }
 
-func exportEntity(raw entityDoc, path string) (Entity, error) {
+func exportEntity(raw rawEntity, path string) (Entity, error) {
 	e := Entity{Id: raw.ID, Type: raw.Type}
 	children, err := exportEntities(raw.Children, path+".Children")
 	if err != nil {

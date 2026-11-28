@@ -7,7 +7,7 @@ import (
 	"os"
 	"time"
 
-	"plantroom-controller/engine/config"
+	"plantroom-controller/engine/program"
 )
 
 func main() {
@@ -16,11 +16,11 @@ func main() {
 	configDir := flag.String("config-dir", "../concept", "directory containing controller YAML files")
 	flag.Parse()
 
-	documents, err := config.LoadDir(*configDir)
+	files, err := program.LoadDir(*configDir)
 	if err != nil {
 		log.Fatal(err)
 	}
-	log.Printf("Loaded %d configuration files from %s", len(documents), *configDir)
+	log.Printf("Loaded %d program files from %s", len(files), *configDir)
 
 	pwd, _ := os.Getwd()
 	log.Printf("Current directory: %s", pwd)

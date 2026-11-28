@@ -1,4 +1,4 @@
-package config
+package program
 
 import (
 	"reflect"
@@ -9,23 +9,23 @@ func TestParse(t *testing.T) {
 	for _, tc := range []struct {
 		name   string
 		source string
-		want   Document
+		want   File
 	}{
 		{
 			"Empty",
 			``,
-			Document{}},
+			File{}},
 		{
 			"Notes",
 			`Notes: "Lorem ipsum"`,
-			Document{Notes: "Lorem ipsum"},
+			File{Notes: "Lorem ipsum"},
 		},
 		{
 			"BasicEntity",
 			`Entities:
 - Id: TestId
   Type: TestType`,
-			Document{Entities: []Entity{{
+			File{Entities: []Entity{{
 				Id:   "TestId",
 				Type: "TestType"},
 			}},
@@ -46,7 +46,7 @@ func TestParse(t *testing.T) {
   Children:
   - Id: ChildId
     Type: ChildType`,
-			Document{Entities: []Entity{{
+			File{Entities: []Entity{{
 				Id:   "TestId",
 				Type: "TestType",
 				Fields: map[string]Value{
@@ -69,7 +69,7 @@ func TestParse(t *testing.T) {
   Children:
   - Id: TestId
     Type: TestType`,
-			Document{Templates: []Template{{
+			File{Templates: []Template{{
 				Name:     "TestTemplate",
 				Children: []Entity{{Id: "TestId", Type: "TestType"}}},
 			}},
