@@ -90,7 +90,7 @@ func (r *Runtime) configure(path string, value program.Value) error {
 		return nil
 	}
 
-	ok = setProperty(prop, value.Data)
+	ok = prop.Set(value.Data)
 	if !ok {
 		return fmt.Errorf("invalid value")
 	}

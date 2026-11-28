@@ -1,5 +1,9 @@
 package model
 
+import (
+	"math"
+)
+
 type EntityDefinition struct {
 	Name        string
 	Description string
@@ -61,13 +65,54 @@ func (p *Property) Int() int {
 	return value
 }
 
-func (p *Property) Set(value any) {
-	if p.value == value {
-		return
+func (p *Property) Set(value any) bool {
+	if value == nil {
+		if p.value != nil {
+			p.value = value
+			p.Changed = true
+		}
+
+		return true
 	}
 
-	p.value = value
-	p.Changed = true
+	switch p.Definition.Type {
+	case PropertyTypeBool:
+		if _, ok := value.(bool); !ok {
+			value = nil
+		}
+	case PropertyTypeInt:
+		switch v := value.(type) {
+		case int:
+		case float64:
+			v = math.Trunc(v)
+			if v >= float64(math.MinInt) && v < -float64(math.MinInt) {
+				value = int(v)
+			} else {
+				value = nil
+			}
+		default:
+			value = nil
+		}
+	case PropertyTypeString:
+		if _, ok := value.(string); !ok {
+			value = nil
+		}
+	case PropertyTypeReal:
+		switch v := value.(type) {
+		case int:
+			value = float64(v)
+		case float64:
+		default:
+			value = nil
+		}
+	}
+
+	if p.value != value {
+		p.value = value
+		p.Changed = true
+	}
+
+	return value != nil
 }
 
 type Entity interface {

@@ -1,8 +1,6 @@
 package engine
 
 import (
-	"math"
-
 	"plantroom-controller/engine/expr"
 	"plantroom-controller/engine/model"
 )
@@ -68,7 +66,7 @@ func (r *Runtime) Tick(dt int, writes ...Write) {
 		b.pending = b.expression.Eval(r.resolve)
 	}
 	for _, b := range r.bindings {
-		setProperty(b.target, b.pending)
+		b.target.Set(b.pending)
 	}
 
 	// Update entities
@@ -80,49 +78,9 @@ func (r *Runtime) Tick(dt int, writes ...Write) {
 	for _, w := range writes {
 		prop, ok := r.byName[w.Path]
 		if ok {
-			setProperty(prop, w.Value)
+			prop.Set(w.Value)
 		}
 	}
-}
-
-func setProperty(prop *model.Property, value any) bool {
-	if value == nil {
-		prop.Set(nil)
-		return true
-	}
-
-	switch prop.Definition.Type {
-	case model.PropertyTypeBool:
-		value = expr.Truthy(value)
-	case model.PropertyTypeInt:
-		switch v := value.(type) {
-		case int:
-		case float64:
-			v = math.Trunc(v)
-			if v >= float64(math.MinInt) && v < -float64(math.MinInt) {
-				value = int(v)
-			} else {
-				value = nil
-			}
-		default:
-			value = nil
-		}
-	case model.PropertyTypeString:
-		if _, ok := value.(string); !ok {
-			value = nil
-		}
-	case model.PropertyTypeReal:
-		switch v := value.(type) {
-		case int:
-			value = float64(v)
-		case float64:
-		default:
-			value = nil
-		}
-	}
-
-	prop.Set(value)
-	return value != nil
 }
 
 func (r *Runtime) resolve(name string) any {
