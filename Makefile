@@ -10,7 +10,7 @@ test:
 	cd backend && go test ./...
 
 run: build
-	cd backend && ./plantroom-controller --ui-dir ../frontend/dist
+	cd backend && ./plantroom-controller --ui ../frontend/dist --program ../local/program
 
 backend:
 	cd backend && go build
