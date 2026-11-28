@@ -4,6 +4,7 @@ var buttonDefinition = EntityDefinition{
 	Name:        "Button",
 	Description: "Creates a button on the dashboard that the user can interact with. It outputs `true` for one tick to indicate a button press.",
 	Primary:     &buttonPressed,
+	New:         func() Entity { return NewButton() },
 }
 
 var buttonLabel = PropertyDefinition{

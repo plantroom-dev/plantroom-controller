@@ -4,6 +4,7 @@ var debounceDefinition = EntityDefinition{
 	Name:        "Debounce",
 	Description: "Filters out quick changes by updating `Output` only after `Input` stays unchanged for `Duration`.",
 	Primary:     &debounceOutput,
+	New:         func() Entity { return NewDebounce() },
 }
 
 var debounceInput = PropertyDefinition{

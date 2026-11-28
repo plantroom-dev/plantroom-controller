@@ -4,6 +4,7 @@ var timerDefinition = EntityDefinition{
 	Name:        "Timer",
 	Description: "A countdown timer that can be used to implement delays or timeouts.",
 	Primary:     &timerActive,
+	New:         func() Entity { return NewTimer() },
 }
 
 var timerDuration = PropertyDefinition{

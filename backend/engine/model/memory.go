@@ -4,6 +4,7 @@ var memoryDefinition = EntityDefinition{
 	Name:        "Memory",
 	Description: "Stores a snapshot of `Input` when triggered by `Set` and holds it until the next trigger or reset.",
 	Primary:     &memoryOutput,
+	New:         func() Entity { return NewMemory() },
 }
 
 var memorySet = PropertyDefinition{

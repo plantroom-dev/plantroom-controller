@@ -4,6 +4,7 @@ var variableDefinition = EntityDefinition{
 	Name:        "Variable",
 	Description: "A place for a fixed value or a calculation that other expressions can reference.",
 	Primary:     &variableValue,
+	New:         func() Entity { return NewVariable() },
 }
 
 var variableValue = PropertyDefinition{

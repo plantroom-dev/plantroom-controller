@@ -4,6 +4,7 @@ var changeDetectorDefinition = EntityDefinition{
 	Name:        "Change detector",
 	Description: "It outputs `true` for a tick whenever the input changes. This way a change of a value can be used as a trigger, like starting a timer.",
 	Primary:     &changeDetectorOutput,
+	New:         func() Entity { return NewChangeDetector() },
 }
 
 var changeDetectorInput = PropertyDefinition{

@@ -4,6 +4,16 @@ type EntityDefinition struct {
 	Name        string
 	Description string
 	Primary     *PropertyDefinition
+	New         func() Entity
+}
+
+var EntityDefinitions = map[string]EntityDefinition{
+	buttonDefinition.Name:         buttonDefinition,
+	changeDetectorDefinition.Name: changeDetectorDefinition,
+	debounceDefinition.Name:       debounceDefinition,
+	memoryDefinition.Name:         memoryDefinition,
+	timerDefinition.Name:          timerDefinition,
+	variableDefinition.Name:       variableDefinition,
 }
 
 type PropertyType int

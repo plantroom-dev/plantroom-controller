@@ -26,6 +26,7 @@ type Template struct {
 type Entity struct {
 	Id       string
 	Type     string
+	Notes    string
 	Children []Entity
 	Fields   map[string]Value
 }
@@ -95,8 +96,9 @@ type rawTemplate struct {
 }
 
 type rawEntity struct {
-	ID       string               `yaml:"Id"`
+	Id       string               `yaml:"Id"`
 	Type     string               `yaml:"Type"`
+	Notes    string               `yaml:"Notes"`
 	Children []rawEntity          `yaml:"Children"`
 	Fields   map[string]yaml.Node `yaml:",inline"`
 }
@@ -136,7 +138,7 @@ func exportEntities(raws []rawEntity, where string) ([]Entity, error) {
 }
 
 func exportEntity(raw rawEntity, path string) (Entity, error) {
-	e := Entity{Id: raw.ID, Type: raw.Type}
+	e := Entity{Id: raw.Id, Type: raw.Type, Notes: raw.Notes}
 	children, err := exportEntities(raw.Children, path+".Children")
 	if err != nil {
 		return Entity{}, err
