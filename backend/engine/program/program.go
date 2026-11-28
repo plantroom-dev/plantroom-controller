@@ -51,7 +51,7 @@ func Parse(source, path string) (*File, error) {
 	return &file, nil
 }
 
-func LoadDir(dir string) ([]File, error) {
+func LoadDir(dir string) ([]*File, error) {
 	entries, err := os.ReadDir(dir)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
@@ -61,7 +61,7 @@ func LoadDir(dir string) ([]File, error) {
 		return nil, err
 	}
 
-	var files []File
+	var files []*File
 	for _, entry := range entries {
 		ext := filepath.Ext(entry.Name())
 		if entry.IsDir() || (ext != ".yaml" && ext != ".yml") {
@@ -78,7 +78,7 @@ func LoadDir(dir string) ([]File, error) {
 			return nil, err
 		}
 
-		files = append(files, *file)
+		files = append(files, file)
 	}
 
 	return files, nil

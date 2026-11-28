@@ -8,8 +8,8 @@ import (
 )
 
 type Write struct {
-	Property *model.Property
-	Value    any
+	Path  string
+	Value any
 }
 
 type binding struct {
@@ -47,6 +47,11 @@ func NewRuntime(entities map[string]model.Entity) *Runtime {
 	return r
 }
 
+func (r *Runtime) Lookup(path string) (*model.Property, bool) {
+	p, ok := r.byName[path]
+	return p, ok
+}
+
 func (r *Runtime) Bind(target *model.Property, expression *expr.Expression) {
 	r.bindings = append(r.bindings, binding{target: target, expression: expression})
 }
@@ -73,30 +78,51 @@ func (r *Runtime) Tick(dt int, writes ...Write) {
 
 	// Apply external inputs
 	for _, w := range writes {
-		setProperty(w.Property, w.Value)
+		prop, ok := r.byName[w.Path]
+		if ok {
+			setProperty(prop, w.Value)
+		}
 	}
 }
 
-func setProperty(prop *model.Property, value any) {
+func setProperty(prop *model.Property, value any) bool {
+	if value == nil {
+		prop.Set(nil)
+		return true
+	}
+
 	switch prop.Definition.Type {
 	case model.PropertyTypeBool:
 		value = expr.Truthy(value)
 	case model.PropertyTypeInt:
-		if _, ok := value.(int); !ok {
-			value = nil
-		} else if f, ok := value.(float64); ok {
-			f = math.Trunc(f)
-			if f >= float64(math.MinInt) && f < -float64(math.MinInt) {
-				value = int(f)
+		switch v := value.(type) {
+		case int:
+		case float64:
+			v = math.Trunc(v)
+			if v >= float64(math.MinInt) && v < -float64(math.MinInt) {
+				value = int(v)
 			} else {
 				value = nil
 			}
-		} else {
+		default:
+			value = nil
+		}
+	case model.PropertyTypeString:
+		if _, ok := value.(string); !ok {
+			value = nil
+		}
+	case model.PropertyTypeReal:
+		switch v := value.(type) {
+		case int:
+			value = float64(v)
+		case float64:
+		default:
 			value = nil
 		}
 	}
 
 	prop.Set(value)
+	return value != nil
 }
 
 func (r *Runtime) resolve(name string) any {

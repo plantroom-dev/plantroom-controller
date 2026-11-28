@@ -40,7 +40,7 @@ func (b *button) Definition() *EntityDefinition {
 }
 
 func (b *button) GetProperties() []*Property {
-	return []*Property{&b.Pressed}
+	return []*Property{&b.Pressed, &b.Label}
 }
 
 func (b *button) Update(dt int) {

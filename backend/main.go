@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"flag"
 	"log"
 	"net/http"
@@ -8,6 +9,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"plantroom-controller/engine"
 	"plantroom-controller/engine/program"
 )
 
@@ -25,7 +27,20 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+
+	runtime, err := engine.Build(files)
+	if err != nil {
+		log.Fatalf("Failed to load program: %v", err)
+	}
+
 	log.Printf("Loaded %d program files from %s", len(files), filepath.Join(pwd, *programDir))
+
+	runner := engine.NewRunner(runtime, 100)
+	go func() {
+		if err := runner.Run(context.Background()); err != nil {
+			log.Fatalf("Runtime runner stopped: %v", err)
+		}
+	}()
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, _ *http.Request) {
