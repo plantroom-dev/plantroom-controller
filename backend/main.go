@@ -7,7 +7,7 @@ import (
 	"os"
 	"time"
 
-	"plantroom-controller/config"
+	"plantroom-controller/engine/config"
 )
 
 func main() {
