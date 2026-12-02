@@ -1,0 +1,127 @@
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, sans-serif;
+  font-size: 14px;
+}
+
+body {
+  margin: 0;
+}
+
+.app {
+  padding: 1rem;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.topbar h1 {
+  font-size: 1.25rem;
+  margin: 0;
+}
+
+.status {
+  padding: 0.1rem 0.4rem;
+  border-radius: 0.2rem;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  border: 1px solid currentColor;
+}
+
+.status-open {
+  color: #2a8a4a;
+}
+
+.status-connecting {
+  color: #b08a1e;
+}
+
+.status-closed {
+  color: #b03a3a;
+}
+
+.error {
+  color: #b03a3a;
+}
+
+.dashboard {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1rem 0;
+}
+
+.dashboard button {
+  padding: 0.5rem 1rem;
+  font: inherit;
+  cursor: pointer;
+  border: 1px solid #888;
+  border-radius: 0.25rem;
+  background: transparent;
+}
+
+.entities {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.entity {
+  border: 1px solid #8884;
+  border-radius: 0.25rem;
+  padding: 0.5rem 0.75rem;
+  min-width: 16rem;
+}
+
+.entity header {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.entity h2 {
+  font-size: 0.95rem;
+  margin: 0;
+}
+
+.entity table {
+  border-collapse: collapse;
+  margin-top: 0.25rem;
+}
+
+.entity td {
+  padding: 0.1rem 0.5rem 0.1rem 0;
+  white-space: nowrap;
+}
+
+.entity td.kind,
+.entity td.type {
+  opacity: 0.6;
+  font-size: 0.8rem;
+}
+
+.entity td.value-cell {
+  text-align: right;
+}
+
+.value {
+  padding: 0 0.2rem;
+  border-radius: 0.2rem;
+}
+
+@keyframes blip {
+  from {
+    background-color: #4f9dffaa;
+  }
+
+  to {
+    background-color: transparent;
+  }
+}
+
+.flash {
+  animation: blip 500ms ease-out;
+}

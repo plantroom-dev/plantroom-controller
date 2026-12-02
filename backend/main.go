@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"plantroom-controller/api"
 	"plantroom-controller/engine"
 	"plantroom-controller/engine/program"
 )
@@ -42,12 +43,11 @@ func main() {
 		}
 	}()
 
-	mux := http.NewServeMux()
-	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, _ *http.Request) {
-		w.WriteHeader(http.StatusNoContent)
-	})
-	mux.Handle("/", http.FileServer(http.Dir(*uiDir)))
-	server := &http.Server{Addr: *addr, Handler: mux, ReadHeaderTimeout: 5 * time.Second}
+	server := &http.Server{
+		Addr:              *addr,
+		Handler:           api.NewHandler(runner, *uiDir),
+		ReadHeaderTimeout: 5 * time.Second,
+	}
 	log.Printf("Serving on http://%s", *addr)
 	log.Fatal(server.ListenAndServe())
 }

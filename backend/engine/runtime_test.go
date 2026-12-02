@@ -50,7 +50,7 @@ func TestPumpTrace(t *testing.T) {
 		{0, nil, values{false, false, false}},
 	}
 	for i, s := range steps {
-		r.Tick(s.dt, s.writes...)
+		r.Tick(s.dt, map[string]any{}, s.writes...)
 		got := values{button.Pressed.Bool(), timer.Active.Bool(), relay.Value.Bool()}
 		if got != s.want {
 			t.Fatalf("tick %d: got %v, want %v", i, got, s.want)
@@ -93,7 +93,7 @@ func TestExpressionsSampleTogether(t *testing.T) {
 		{nil, values{false, false, false, false}},
 	}
 	for i, s := range steps {
-		r.Tick(0, s.writes...)
+		r.Tick(0, map[string]any{}, s.writes...)
 		got := values{source.Value.Bool(), mirror.Value.Bool(), detector.Input.Bool(), detector.Output.Bool()}
 		if got != s.want {
 			t.Fatalf("tick %d: got %v, want %v", i, got, s.want)

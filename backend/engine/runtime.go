@@ -5,6 +5,18 @@ import (
 	"plantroom-controller/engine/model"
 )
 
+type EntitySnapshot struct {
+	Id         string
+	Definition *model.EntityDefinition
+	Properties []PropertySnapshot
+}
+
+type PropertySnapshot struct {
+	Path       string
+	Definition *model.PropertyDefinition
+	Value      any
+}
+
 type Write struct {
 	Path  string
 	Value any
@@ -17,27 +29,28 @@ type binding struct {
 }
 
 type Runtime struct {
-	entities   []model.Entity
-	properties []*model.Property
-	byName     map[string]*model.Property
+	entities   map[string]model.Entity
+	properties map[string]*model.Property
+	paths      map[*model.Property]string
 	bindings   []binding
 }
 
 func NewRuntime(entities map[string]model.Entity) *Runtime {
 	r := &Runtime{
-		byName: map[string]*model.Property{},
+		entities:   entities,
+		properties: map[string]*model.Property{},
+		paths:      map[*model.Property]string{},
 	}
 
 	for name, entity := range entities {
-		r.entities = append(r.entities, entity)
 		definition := entity.Definition()
 		for _, property := range entity.GetProperties() {
 			path := name + "." + property.Definition.Name
-			r.properties = append(r.properties, property)
-			r.byName[path] = property
+			r.properties[path] = property
+			r.paths[property] = path
 
 			if property.Definition == definition.Primary {
-				r.byName[name] = property
+				r.properties[name] = property
 			}
 		}
 	}
@@ -46,15 +59,33 @@ func NewRuntime(entities map[string]model.Entity) *Runtime {
 }
 
 func (r *Runtime) Lookup(path string) (*model.Property, bool) {
-	p, ok := r.byName[path]
+	p, ok := r.properties[path]
 	return p, ok
+}
+
+func (r *Runtime) Snapshot() []EntitySnapshot {
+	entitySnapshots := make([]EntitySnapshot, 0, len(r.entities))
+	for id, entity := range r.entities {
+		entitySnapshots = append(entitySnapshots, entityToSanpshot(id, entity))
+	}
+
+	return entitySnapshots
+}
+
+func (r *Runtime) Entity(id string) (EntitySnapshot, bool) {
+	entity, ok := r.entities[id]
+	if !ok {
+		return EntitySnapshot{}, false
+	}
+
+	return entityToSanpshot(id, entity), true
 }
 
 func (r *Runtime) Bind(target *model.Property, expression *expr.Expression) {
 	r.bindings = append(r.bindings, binding{target: target, expression: expression})
 }
 
-func (r *Runtime) Tick(dt int, writes ...Write) {
+func (r *Runtime) Tick(dt int, changes map[string]any, writes ...Write) {
 	// Clear changed flags
 	for _, p := range r.properties {
 		p.Changed = false
@@ -67,22 +98,54 @@ func (r *Runtime) Tick(dt int, writes ...Write) {
 	}
 	for _, b := range r.bindings {
 		b.target.Set(b.pending)
+		if b.target.Changed {
+			changes[r.paths[b.target]] = b.target.Value()
+		}
 	}
 
 	// Update entities
 	for _, e := range r.entities {
 		e.Update(dt)
+		for _, p := range e.GetProperties() {
+			if p.Changed {
+				changes[r.paths[p]] = p.Value()
+			}
+		}
 	}
 
 	// Apply external inputs
 	for _, w := range writes {
-		prop, ok := r.byName[w.Path]
+		prop, ok := r.properties[w.Path]
 		if ok {
 			prop.Set(w.Value)
+			if prop.Changed {
+				changes[w.Path] = prop.Value()
+			}
 		}
 	}
 }
 
 func (r *Runtime) resolve(name string) any {
-	return r.byName[name].Value()
+	return r.properties[name].Value()
+}
+
+func entityToSanpshot(id string, entity model.Entity) EntitySnapshot {
+	properties := entity.GetProperties()
+	propertySnapshots := make([]PropertySnapshot, 0, len(properties))
+
+	for _, property := range properties {
+		propertySnapshots = append(
+			propertySnapshots,
+			PropertySnapshot{
+				Path:       id + "." + property.Definition.Name,
+				Definition: property.Definition,
+				Value:      property.Value()},
+		)
+	}
+
+	return EntitySnapshot{
+		Id:         id,
+		Definition: entity.Definition(),
+		Properties: propertySnapshots,
+	}
 }

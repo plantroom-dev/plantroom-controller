@@ -8,32 +8,55 @@ import (
 )
 
 type Runner struct {
-	runtime  *Runtime
-	interval int
-	mu       sync.Mutex
-	running  bool
-	pending  []Write
+	runtime       *Runtime
+	interval      int
+	mu            sync.Mutex
+	running       bool
+	pending       []Write
+	subscriptions map[*func(map[string]any)]struct{}
 }
 
 func NewRunner(r *Runtime, interval int) *Runner {
-	return &Runner{runtime: r, interval: interval}
+	return &Runner{runtime: r, interval: interval, subscriptions: map[*func(map[string]any)]struct{}{}}
 }
 
-func (s *Runner) Submit(path string, value any) error {
+func (s *Runner) Submit(path string, value any) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.pending = append(s.pending, Write{path, value})
-	return nil
-}
 
-func (s *Runner) Snapshot() map[string]any {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	values := make(map[string]any, len(s.runtime.properties))
-	for name, p := range s.runtime.byName {
-		values[name] = p.Value()
+	if s.runtime.properties[path] == nil {
+		return false
 	}
-	return values
+
+	s.pending = append(s.pending, Write{path, value})
+	return true
+}
+
+func (s *Runner) Snapshot() []EntitySnapshot {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	return s.runtime.Snapshot()
+}
+
+func (s *Runner) Entity(id string) (EntitySnapshot, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	return s.runtime.Entity(id)
+}
+
+func (s *Runner) Subscribe(callback func(map[string]any)) ([]EntitySnapshot, func()) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	s.subscriptions[&callback] = struct{}{}
+	return s.runtime.Snapshot(), func() {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+
+		delete(s.subscriptions, &callback)
+	}
 }
 
 func (s *Runner) Run(ctx context.Context) error {
@@ -56,8 +79,17 @@ func (s *Runner) Run(ctx context.Context) error {
 			return ctx.Err()
 		case <-time.After(time.Duration(s.interval) * time.Millisecond):
 			s.mu.Lock()
-			s.runtime.Tick(s.interval, s.pending...)
+
+			changes := map[string]any{}
+			s.runtime.Tick(s.interval, changes, s.pending...)
+			if len(changes) > 0 {
+				for callback := range s.subscriptions {
+					(*callback)(changes)
+				}
+			}
+
 			s.pending = s.pending[:0]
+
 			s.mu.Unlock()
 		}
 	}
