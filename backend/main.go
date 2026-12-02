@@ -24,6 +24,7 @@ func main() {
 	programDir := flag.String("program", "program", "directory containing program YAML files")
 	flag.Parse()
 
+	*programDir = filepath.Join(pwd, *programDir)
 	files, err := program.LoadDir(*programDir)
 	if err != nil {
 		log.Fatal(err)
@@ -34,7 +35,7 @@ func main() {
 		log.Fatalf("Failed to load program: %v", err)
 	}
 
-	log.Printf("Loaded %d program files from %s", len(files), filepath.Join(pwd, *programDir))
+	log.Printf("Loaded %d program files from %s", len(files), *programDir)
 
 	runner := engine.NewRunner(runtime, 100)
 	go func() {

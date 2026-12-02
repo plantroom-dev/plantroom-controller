@@ -18,13 +18,13 @@ var changeDetectorOutput = PropertyDefinition{
 	Name:        "Output",
 	Description: "Becomes `true` for one tick when `Input` changes, otherwise it's `false`.",
 	Kind:        PropertyKindOutput,
-	Type:        PropertyTypeAny,
+	Type:        PropertyTypeBool,
 }
 
 func NewChangeDetector() *changeDetector {
 	return &changeDetector{
 		Input:  Property{Definition: &changeDetectorInput},
-		Output: Property{Definition: &changeDetectorOutput},
+		Output: Property{Definition: &changeDetectorOutput, value: false},
 	}
 }
 

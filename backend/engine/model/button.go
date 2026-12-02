@@ -24,7 +24,7 @@ var buttonPressed = PropertyDefinition{
 func NewButton() *button {
 	return &button{
 		Label:   Property{Definition: &buttonLabel},
-		Pressed: Property{Definition: &buttonPressed},
+		Pressed: Property{Definition: &buttonPressed, value: false},
 	}
 }
 

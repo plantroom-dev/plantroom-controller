@@ -21,13 +21,6 @@ var timerStart = PropertyDefinition{
 	Type:        PropertyTypeBool,
 }
 
-var timerRestartable = PropertyDefinition{
-	Name:        "Restartable",
-	Description: "Allows the `Start` signal to restart an already running timer.",
-	Kind:        PropertyKindInput,
-	Type:        PropertyTypeBool,
-}
-
 var timerActive = PropertyDefinition{
 	Name:        "Active",
 	Description: "It's `true` while the timer is running, otherwise it's `false`.",
@@ -37,20 +30,18 @@ var timerActive = PropertyDefinition{
 
 func NewTimer() *timer {
 	return &timer{
-		Duration:    Property{Definition: &timerDuration},
-		Start:       Property{Definition: &timerStart},
-		Restartable: Property{Definition: &timerRestartable},
-		Active:      Property{Definition: &timerActive},
+		Duration: Property{Definition: &timerDuration},
+		Start:    Property{Definition: &timerStart},
+		Active:   Property{Definition: &timerActive, value: false},
 	}
 }
 
 var _ Entity = (*timer)(nil)
 
 type timer struct {
-	Duration    Property
-	Start       Property
-	Restartable Property
-	Active      Property
+	Duration Property
+	Start    Property
+	Active   Property
 
 	remaining int
 }
@@ -60,11 +51,11 @@ func (t *timer) Definition() *EntityDefinition {
 }
 
 func (t *timer) GetProperties() []*Property {
-	return []*Property{&t.Duration, &t.Start, &t.Restartable, &t.Active}
+	return []*Property{&t.Duration, &t.Start, &t.Active}
 }
 
 func (t *timer) Update(dt int) {
-	if t.Start.Bool() && t.Start.Changed && (!t.Active.Bool() || t.Restartable.Bool()) {
+	if t.Start.Bool() && t.Start.Changed {
 		t.Active.Set(true)
 		t.remaining = t.Duration.Int()
 	} else if t.Active.Bool() {
