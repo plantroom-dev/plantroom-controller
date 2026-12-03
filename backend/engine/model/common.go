@@ -65,6 +65,7 @@ func (p *Property) Int() int {
 	return value
 }
 
+// Set updates the value of the property and returns true if the value has changed.
 func (p *Property) Set(value any) bool {
 	if value == nil {
 		if p.value != nil {

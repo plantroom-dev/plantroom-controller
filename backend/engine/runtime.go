@@ -32,7 +32,10 @@ type Runtime struct {
 	entities   map[string]model.Entity
 	properties map[string]*model.Property
 	paths      map[*model.Property]string
-	bindings   []binding
+
+	bindings        map[*model.Property]*binding
+	dependents      map[*model.Property][]*model.Property
+	dirtyProperties map[*model.Property]struct{}
 }
 
 func NewRuntime(entities map[string]model.Entity) *Runtime {
@@ -40,6 +43,10 @@ func NewRuntime(entities map[string]model.Entity) *Runtime {
 		entities:   entities,
 		properties: map[string]*model.Property{},
 		paths:      map[*model.Property]string{},
+
+		bindings:        map[*model.Property]*binding{},
+		dependents:      map[*model.Property][]*model.Property{},
+		dirtyProperties: map[*model.Property]struct{}{},
 	}
 
 	for name, entity := range entities {
@@ -82,24 +89,39 @@ func (r *Runtime) Entity(id string) (EntitySnapshot, bool) {
 }
 
 func (r *Runtime) Bind(target *model.Property, expression *expr.Expression) {
-	r.bindings = append(r.bindings, binding{target: target, expression: expression})
+	binding := &binding{target: target, expression: expression}
+	for _, path := range expression.Dependencies() {
+		prop := r.properties[path]
+		r.dependents[prop] = append(r.dependents[prop], target)
+	}
+
+	r.bindings[target] = binding
+	r.dirtyProperties[target] = struct{}{}
 }
 
 func (r *Runtime) Tick(dt int, changes map[string]any, writes ...Write) {
-	// Clear changed flags
-	for _, p := range r.properties {
+	// Clear changed flags and collect dirty expressions
+	dirtyBindings := map[*binding]struct{}{}
+	for p := range r.dirtyProperties {
 		p.Changed = false
+		for _, d := range r.dependents[p] {
+			b := r.bindings[d]
+			dirtyBindings[b] = struct{}{}
+		}
 	}
 
 	// Evaluate expressions
-	for i := range r.bindings {
-		b := &r.bindings[i]
+	for b := range dirtyBindings {
 		b.pending = b.expression.Eval(r.resolve)
 	}
-	for _, b := range r.bindings {
+
+	// Apply pending expression updates
+	clear(r.dirtyProperties)
+	for b := range dirtyBindings {
 		b.target.Set(b.pending)
 		if b.target.Changed {
 			changes[r.paths[b.target]] = b.target.Value()
+			r.dirtyProperties[b.target] = struct{}{}
 		}
 	}
 
@@ -109,6 +131,7 @@ func (r *Runtime) Tick(dt int, changes map[string]any, writes ...Write) {
 		for _, p := range e.GetProperties() {
 			if p.Changed {
 				changes[r.paths[p]] = p.Value()
+				r.dirtyProperties[p] = struct{}{}
 			}
 		}
 	}
@@ -120,6 +143,7 @@ func (r *Runtime) Tick(dt int, changes map[string]any, writes ...Write) {
 			prop.Set(w.Value)
 			if prop.Changed {
 				changes[w.Path] = prop.Value()
+				r.dirtyProperties[prop] = struct{}{}
 			}
 		}
 	}
