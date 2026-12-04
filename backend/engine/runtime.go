@@ -135,7 +135,12 @@ func (r *Runtime) Tick(now int64, changes map[string]any, writes ...Write) {
 	// We want to make sure that longer paths (e.g. through Values) are not delayed compared to shorter paths,
 	// otherwise the user would need to fight race conditions and they might need to introduce unneded Values just to
 	// fix timing issues.
-	for len(r.dirtyBindings) > 0 {
+	for i := 0; len(r.dirtyBindings) > 0; i++ {
+		if i >= 100 {
+			// TODO: we should log that the expressions did not converge under a certain limit
+			break
+		}
+
 		// Evaluate expressions
 		clear(r.pending)
 		for b := range r.dirtyBindings {
