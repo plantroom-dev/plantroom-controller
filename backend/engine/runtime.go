@@ -117,16 +117,21 @@ func (r *Runtime) Tick(now int64, changes map[string]any, writes ...Write) []Run
 	for _, w := range writes {
 		prop, ok := r.properties[w.Path]
 		if !ok {
-			// Invalid path, we should log it
+			errors = append(errors, RuntimeError{Message: "Invalid path: " + w.Path})
 			continue
 		}
 
 		if prop.Definition.Kind != model.PropertyKindOutput {
-			// External inputs can only update output properties.
+			errors = append(errors, RuntimeError{Message: "Cannot update input or config property: " + w.Path})
 			continue
 		}
 
-		prop.Set(w.Value)
+		ok = prop.Set(w.Value)
+		if !ok {
+			errors = append(errors, RuntimeError{Message: "Failed to update property: " + w.Path})
+			continue
+		}
+
 		if prop.Changed {
 			// We reset the Changed flag. Entities don't need it for output properties and this way the Changed flag
 			// will clearly identify if an output property was changed by the entity Update call.
@@ -158,7 +163,11 @@ func (r *Runtime) Tick(now int64, changes map[string]any, writes ...Write) []Run
 		clear(r.dirtyBindings)
 		for prop, value := range r.pending {
 			oldValue := prop.Value()
-			prop.Set(value)
+			ok := prop.Set(value)
+			if !ok {
+				errors = append(errors, RuntimeError{Message: "Failed to update property: " + r.paths[prop]})
+				continue
+			}
 
 			// We're not relying on prop.Changed for change detection, because a recursive expression flips the Changed
 			// flag to true and then it has to reevaluate itself again. We have to check if the value changes after
