@@ -126,7 +126,26 @@ func TestExpressionChain(t *testing.T) {
 	}
 }
 
-// Tests that diverging expressions should stop updating after 100 iterations.
+// Tests that converging recursive expressions are evaluated without infinite loops.
+func TestRecursiveExpression(t *testing.T) {
+	// Arrange
+	a := model.NewValue()
+	r := NewRuntime(map[string]model.Entity{"A": a})
+	r.Bind(&a.Value, parse(t, "A == null ? 1 : A"))
+
+	// Act
+	r.Tick(0, map[string]any{})
+
+	// Assert
+	if got := a.Value.Int(); got != 1 {
+		t.Fatalf("got %d, want 1", got)
+	}
+
+	// TODO: Assert that there was no runtime error. Right now the test can't detect if the expression was reevaluated
+	// itself in an infinite loop, because the iteration limit stops it anyways.
+}
+
+// Tests that diverging expression evaluations are interrupted after 100 iterations.
 func TestInfiniteRecursiveExpression(t *testing.T) {
 	// Arrange
 	a := model.NewValue()
@@ -140,4 +159,6 @@ func TestInfiniteRecursiveExpression(t *testing.T) {
 	if got := a.Value.Int(); got != 100 {
 		t.Fatalf("got %d, want 100", got)
 	}
+
+	// TODO: Assert that there was a runtime error.
 }
