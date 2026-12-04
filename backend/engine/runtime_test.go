@@ -21,7 +21,7 @@ func TestPumpTrace(t *testing.T) {
 	button := model.NewButton()
 	timer := model.NewTimer()
 	timer.Duration.Set(120_000)
-	relay := model.NewVariable()
+	relay := model.NewValue()
 
 	r := NewRuntime(map[string]model.Entity{
 		"Button": button,
@@ -59,7 +59,7 @@ func TestPumpTrace(t *testing.T) {
 
 func TestExpressionsSampleTogether(t *testing.T) {
 	source := model.NewToggle()
-	mirror := model.NewVariable()
+	mirror := model.NewValue()
 	detector := model.NewChangeDetector()
 
 	r := NewRuntime(map[string]model.Entity{

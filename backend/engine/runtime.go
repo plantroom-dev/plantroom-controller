@@ -132,9 +132,9 @@ func (r *Runtime) Tick(now int64, changes map[string]any, writes ...Write) {
 	}
 
 	// We evaluate expressions repeatedly until they converge to a stable state.
-	// We want to make sure that longer paths (e.g. through variables) are not delayed compared to shorter paths,
-	// otherwise the user would need to fight race conditions and they might need to introduce unneded variables just
-	// to fix timing issues.
+	// We want to make sure that longer paths (e.g. through Values) are not delayed compared to shorter paths,
+	// otherwise the user would need to fight race conditions and they might need to introduce unneded Values just to
+	// fix timing issues.
 	for len(r.dirtyBindings) > 0 {
 		// Evaluate expressions
 		clear(r.pending)

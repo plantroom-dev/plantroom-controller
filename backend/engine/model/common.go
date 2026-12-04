@@ -17,7 +17,7 @@ var EntityDefinitions = map[string]EntityDefinition{
 	debounceDefinition.Name:       debounceDefinition,
 	memoryDefinition.Name:         memoryDefinition,
 	timerDefinition.Name:          timerDefinition,
-	variableDefinition.Name:       variableDefinition,
+	valueDefinition.Name:          valueDefinition,
 	toggleDefinition.Name:         toggleDefinition,
 }
 

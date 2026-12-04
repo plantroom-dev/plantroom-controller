@@ -25,7 +25,7 @@ func TestRejectBadConfig(t *testing.T) {
 		},
 		{
 			"DuplicateId",
-			"Entities: [{Id: x, Type: Variable}, {Id: x, Type: Timer}]",
+			"Entities: [{Id: x, Type: Value}, {Id: x, Type: Timer}]",
 			": duplicate Id \"x\"",
 		},
 		{
@@ -50,12 +50,12 @@ func TestRejectBadConfig(t *testing.T) {
 		},
 		{
 			"InvalidExpression",
-			"Entities: [{Id: x, Type: Variable, Value: !expr 'x.'}]",
+			"Entities: [{Id: x, Type: Value, Value: !expr 'x.'}]",
 			":1: x.Value: byte 2: expected name after '.'",
 		},
 		{
 			"InvalidReference",
-			"Entities: [{Id: x, Type: Variable, Value: !expr 'false && missing.Value'}]",
+			"Entities: [{Id: x, Type: Value, Value: !expr 'false && missing.Value'}]",
 			":1: x.Value: unknown reference \"missing.Value\"",
 		},
 	} {
