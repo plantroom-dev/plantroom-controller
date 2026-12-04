@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import { fetchDashboard, fetchState, pressButton, type Dashboard, type State } from "./api";
+import { fetchDashboard, fetchState, pressButton, updateToggle, type Dashboard, type State } from "./api";
 import EntityCard from "./EntityCard";
 import { useLiveValues } from "./useLiveValues";
 import "./app.css";
@@ -25,6 +25,11 @@ export default function App() {
     pressButton(id).catch((e: unknown) => setError(String(e)));
   };
 
+  const update = (id: string, state: boolean) => {
+    setError(undefined);
+    updateToggle(id, state).catch((e: unknown) => setError(String(e)));
+  };
+
   return (
     <div className="app">
       <header className="topbar">
@@ -34,7 +39,7 @@ export default function App() {
 
       {error && <p className="error">{error}</p>}
 
-      {dashboard && dashboard.buttons.length > 0 && (
+      {dashboard && (
         <section className="dashboard">
           {dashboard.buttons.map((button) => {
             const flash = flashes[`${button.id}.Pressed`];
@@ -47,6 +52,27 @@ export default function App() {
               >
                 {button.label}
               </button>
+            );
+          })}
+          {dashboard.toggles.map((toggle) => {
+            const path = `${toggle.id}.Output`;
+            const output = values[path];
+            const flash = flashes[path];
+
+            return (
+              <label
+                htmlFor={toggle.id}
+                className={flash === undefined ? undefined : "flash"}
+                key={flash ?? 0}
+              >
+                <input
+                  id={toggle.id}
+                  type="checkbox"
+                  checked={typeof output === "boolean" ? output : toggle.state}
+                  onChange={(e) => update(toggle.id, e.currentTarget.checked)}
+                />
+                {toggle.label}
+              </label>
             );
           })}
         </section>

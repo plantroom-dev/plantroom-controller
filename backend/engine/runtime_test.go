@@ -58,7 +58,7 @@ func TestPumpTrace(t *testing.T) {
 }
 
 func TestExpressionsSampleTogether(t *testing.T) {
-	source := model.NewVariable()
+	source := model.NewToggle()
 	mirror := model.NewVariable()
 	detector := model.NewChangeDetector()
 
@@ -81,6 +81,10 @@ func TestExpressionsSampleTogether(t *testing.T) {
 		writes []Write
 		want   values
 	}{
+		// First tick registers a change because the change detector input goes from `null` to `false`.
+		// TODO: Maybe we need an initial stabilization to avoid this? Or maybe this is preferable? How can we
+		// intentionally allow/disallow first-tick detections?
+		{nil, values{false, false, false, true}},
 		{nil, values{false, false, false, false}},
 		{[]Write{{"Source", true}}, values{true, true, true, true}},
 		{nil, values{true, true, true, false}},
@@ -89,7 +93,7 @@ func TestExpressionsSampleTogether(t *testing.T) {
 	}
 	for i, s := range steps {
 		r.Tick(0, map[string]any{}, s.writes...)
-		got := values{source.Value.Bool(), mirror.Value.Bool(), detector.Input.Bool(), detector.Output.Bool()}
+		got := values{source.Output.Bool(), mirror.Value.Bool(), detector.Input.Bool(), detector.Output.Bool()}
 		if got != s.want {
 			t.Fatalf("tick %d: got %v, want %v", i, got, s.want)
 		}

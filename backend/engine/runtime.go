@@ -114,6 +114,11 @@ func (r *Runtime) Tick(now int64, changes map[string]any, writes ...Write) {
 			continue
 		}
 
+		if prop.Definition.Kind != model.PropertyKindOutput {
+			// External inputs can only update output properties.
+			continue
+		}
+
 		prop.Set(w.Value)
 		if prop.Changed {
 			// We reset the Changed flag. Entities don't need it for output properties and this way the Changed flag

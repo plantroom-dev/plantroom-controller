@@ -18,6 +18,7 @@ var EntityDefinitions = map[string]EntityDefinition{
 	memoryDefinition.Name:         memoryDefinition,
 	timerDefinition.Name:          timerDefinition,
 	variableDefinition.Name:       variableDefinition,
+	toggleDefinition.Name:         toggleDefinition,
 }
 
 type PropertyType int

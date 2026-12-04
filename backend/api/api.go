@@ -23,6 +23,7 @@ func NewHandler(runner *engine.Runner, uiDir string) http.Handler {
 
 	s.mux.HandleFunc("GET /api/dashboard", s.handleDashboard)
 	s.mux.HandleFunc("POST /api/dashboard/buttons/{id}/press", s.handlePressButton)
+	s.mux.HandleFunc("POST /api/dashboard/toggles/{id}/update", s.handleUpdateToggle)
 
 	s.mux.Handle("/", s.uiHandler())
 

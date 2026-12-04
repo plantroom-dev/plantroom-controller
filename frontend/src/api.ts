@@ -28,8 +28,15 @@ export interface DashboardButton {
   label: string;
 }
 
+export interface DashboardToggle {
+  id: string;
+  label: string;
+  state: boolean;
+}
+
 export interface Dashboard {
   buttons: DashboardButton[];
+  toggles: DashboardToggle[];
 }
 
 /** Values of every property, keyed by the full property path. */
@@ -57,6 +64,16 @@ export function pressButton(id: string): Promise<void> {
     (response) => {
       if (!response.ok) {
         throw new Error(`${response.status} ${response.statusText} pressing ${id}`);
+      }
+    },
+  );
+}
+
+export function updateToggle(id: string, state: boolean): Promise<void> {
+  return fetch(`/api/dashboard/toggles/${encodeURIComponent(id)}/update?state=${encodeURIComponent(state)}`, { method: "POST" }).then(
+    (response) => {
+      if (!response.ok) {
+        throw new Error(`${response.status} ${response.statusText} updating ${id}`);
       }
     },
   );

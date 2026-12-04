@@ -9,7 +9,7 @@ var buttonDefinition = EntityDefinition{
 
 var buttonLabel = PropertyDefinition{
 	Name:        "Label",
-	Description: "The label of the button on the dashboard. The name of the entity will be used if the label is not specified.",
+	Description: "The label of the button on the dashboard. The id of the entity will be used if the label is not specified.",
 	Kind:        PropertyKindConfig,
 	Type:        PropertyTypeString,
 }
