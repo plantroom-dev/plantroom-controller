@@ -157,8 +157,14 @@ func (r *Runtime) Tick(now int64, changes map[string]any, writes ...Write) []Run
 		// Apply pending expression updates
 		clear(r.dirtyBindings)
 		for prop, value := range r.pending {
+			oldValue := prop.Value()
 			prop.Set(value)
-			if prop.Changed {
+
+			// We're not relying on prop.Changed for change detection, because a recursive expression flips the Changed
+			// flag to true and then it has to reevaluate itself again. We have to check if the value changes after
+			// additional iterations, otherwise we would keep iterating over the same expression again and again even
+			// if the value no longer changes.
+			if prop.Value() != oldValue {
 				for _, d := range r.dependents[prop] {
 					r.dirtyBindings[d] = struct{}{}
 				}
