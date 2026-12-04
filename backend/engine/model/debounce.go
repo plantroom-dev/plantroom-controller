@@ -33,6 +33,7 @@ func NewDebounce() *debounce {
 		input:    Property{Definition: &debounceInput},
 		duration: Property{Definition: &debounceDuration},
 		output:   Property{Definition: &debounceOutput},
+		updateAt: -1,
 	}
 }
 
@@ -43,7 +44,7 @@ type debounce struct {
 	duration Property
 	output   Property
 
-	remaining int
+	updateAt int64
 }
 
 func (d *debounce) Definition() *EntityDefinition {
@@ -54,13 +55,13 @@ func (d *debounce) GetProperties() []*Property {
 	return []*Property{&d.input, &d.duration, &d.output}
 }
 
-func (d *debounce) Update(dt int) {
+func (d *debounce) Update(now int64) {
 	if d.input.Changed {
-		d.remaining = d.duration.Int()
-	} else if d.remaining > 0 {
-		d.remaining -= dt
-		if d.remaining <= 0 {
+		d.updateAt = now + int64(d.duration.Int())
+	} else if d.updateAt != -1 {
+		if now >= d.updateAt {
 			d.output.Set(d.input.Value())
+			d.updateAt = -1
 		}
 	}
 }

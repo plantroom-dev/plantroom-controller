@@ -119,5 +119,5 @@ func (p *Property) Set(value any) bool {
 type Entity interface {
 	Definition() *EntityDefinition
 	GetProperties() []*Property
-	Update(dt int)
+	Update(now int64)
 }

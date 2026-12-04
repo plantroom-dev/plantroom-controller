@@ -61,7 +61,7 @@ func (m *memory) GetProperties() []*Property {
 	return []*Property{&m.set, &m.reset, &m.input, &m.output}
 }
 
-func (m *memory) Update(dt int) {
+func (m *memory) Update(now int64) {
 	if m.reset.Bool() {
 		m.output.Set(nil)
 	} else if m.set.Bool() && m.set.Changed {

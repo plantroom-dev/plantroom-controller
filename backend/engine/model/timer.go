@@ -43,7 +43,7 @@ type timer struct {
 	Start    Property
 	Active   Property
 
-	remaining int
+	completeAt int64
 }
 
 func (t *timer) Definition() *EntityDefinition {
@@ -54,15 +54,14 @@ func (t *timer) GetProperties() []*Property {
 	return []*Property{&t.Duration, &t.Start, &t.Active}
 }
 
-func (t *timer) Update(dt int) {
+func (t *timer) Update(now int64) {
 	if t.Start.Bool() && t.Start.Changed {
 		t.Active.Set(true)
-		t.remaining = t.Duration.Int()
+		t.completeAt = now + int64(t.Duration.Int())
 	} else if t.Active.Bool() {
-		t.remaining -= dt
-		if t.remaining <= 0 {
-			t.remaining = 0
+		if now >= t.completeAt {
 			t.Active.Set(false)
+			t.completeAt = -1
 		}
 	}
 }

@@ -38,7 +38,7 @@ func TestPumpTrace(t *testing.T) {
 		relay   bool
 	}
 	steps := []struct {
-		dt     int
+		now    int64
 		writes []Write
 		want   values
 	}{
@@ -47,10 +47,10 @@ func TestPumpTrace(t *testing.T) {
 		{0, nil, values{false, true, false}},
 		{0, nil, values{false, true, true}},
 		{120_000, nil, values{false, false, true}},
-		{0, nil, values{false, false, false}},
+		{120_000, nil, values{false, false, false}},
 	}
 	for i, s := range steps {
-		r.Tick(s.dt, map[string]any{}, s.writes...)
+		r.Tick(s.now, map[string]any{}, s.writes...)
 		got := values{button.Pressed.Bool(), timer.Active.Bool(), relay.Value.Bool()}
 		if got != s.want {
 			t.Fatalf("tick %d: got %v, want %v", i, got, s.want)

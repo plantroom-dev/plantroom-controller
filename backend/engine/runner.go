@@ -68,7 +68,15 @@ func (s *Runner) Run(ctx context.Context) error {
 	s.running = true
 	s.mu.Unlock()
 
+	now := time.Now().UnixMilli()
+	now = now - now%int64(s.interval)
 	for {
+		now += int64(s.interval)
+		due := now - time.Now().UnixMilli()
+		if due < 0 {
+			due = 0
+		}
+
 		select {
 		case <-ctx.Done():
 			s.mu.Lock()
@@ -77,11 +85,11 @@ func (s *Runner) Run(ctx context.Context) error {
 			s.mu.Unlock()
 
 			return ctx.Err()
-		case <-time.After(time.Duration(s.interval) * time.Millisecond):
+		case <-time.After(time.Duration(due) * time.Millisecond):
 			s.mu.Lock()
 
 			changes := map[string]any{}
-			s.runtime.Tick(s.interval, changes, s.pending...)
+			s.runtime.Tick(now, changes, s.pending...)
 			if len(changes) > 0 {
 				for callback := range s.subscriptions {
 					(*callback)(changes)

@@ -99,7 +99,7 @@ func (r *Runtime) Bind(target *model.Property, expression *expr.Expression) {
 	r.dirtyProperties[target] = struct{}{}
 }
 
-func (r *Runtime) Tick(dt int, changes map[string]any, writes ...Write) {
+func (r *Runtime) Tick(now int64, changes map[string]any, writes ...Write) {
 	// Clear changed flags and collect dirty expressions
 	dirtyBindings := map[*binding]struct{}{}
 	for p := range r.dirtyProperties {
@@ -127,7 +127,7 @@ func (r *Runtime) Tick(dt int, changes map[string]any, writes ...Write) {
 
 	// Update entities
 	for _, e := range r.entities {
-		e.Update(dt)
+		e.Update(now)
 		for _, p := range e.GetProperties() {
 			if p.Changed {
 				changes[r.paths[p]] = p.Value()
