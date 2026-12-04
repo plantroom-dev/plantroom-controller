@@ -48,7 +48,10 @@ type PropertyDefinition struct {
 type Property struct {
 	Definition *PropertyDefinition
 	value      any
-	Changed    bool
+
+	// Indicates whether the value has changed since the last time the entity saw it. The flag is cleared after each
+	// entity update, so it cannot be used to detect if an output property was just changed.
+	Changed bool
 }
 
 func (p *Property) Value() any {
@@ -65,7 +68,10 @@ func (p *Property) Int() int {
 	return value
 }
 
-// Set updates the value of the property and returns true if the value has changed.
+// Sets the value of the property. It checks the property type and performs a type conversion if necessary. Returns
+// true if the value was accepted, otherwise the property is set to nil and the function returns false.
+// In the future we could return runtime errors here so we can log when an expression result is not compatible with the
+// target property.
 func (p *Property) Set(value any) bool {
 	if value == nil {
 		if p.value != nil {

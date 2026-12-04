@@ -43,8 +43,7 @@ func TestPumpTrace(t *testing.T) {
 		want   values
 	}{
 		{0, nil, values{false, false, false}},
-		{0, []Write{{"Button", true}}, values{true, false, false}},
-		{0, nil, values{false, true, false}},
+		{0, []Write{{"Button", true}}, values{false, true, false}},
 		{0, nil, values{false, true, true}},
 		{120_000, nil, values{false, false, true}},
 		{120_000, nil, values{false, false, false}},
@@ -83,13 +82,9 @@ func TestExpressionsSampleTogether(t *testing.T) {
 		want   values
 	}{
 		{nil, values{false, false, false, false}},
-		{[]Write{{"Source", true}}, values{true, false, false, false}},
-		{nil, values{true, true, false, false}},
-		{nil, values{true, true, true, true}},
+		{[]Write{{"Source", true}}, values{true, true, true, true}},
 		{nil, values{true, true, true, false}},
-		{[]Write{{"Source", false}}, values{false, true, true, false}},
-		{nil, values{false, false, true, false}},
-		{nil, values{false, false, false, true}},
+		{[]Write{{"Source", false}}, values{false, false, false, true}},
 		{nil, values{false, false, false, false}},
 	}
 	for i, s := range steps {

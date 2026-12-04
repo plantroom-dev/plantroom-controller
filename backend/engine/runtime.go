@@ -22,10 +22,10 @@ type Write struct {
 	Value any
 }
 
+// TODO: do we actually need this type?
 type binding struct {
 	target     *model.Property
 	expression *expr.Expression
-	pending    any
 }
 
 type Runtime struct {
@@ -33,9 +33,14 @@ type Runtime struct {
 	properties map[string]*model.Property
 	paths      map[*model.Property]string
 
-	bindings        map[*model.Property]*binding
-	dependents      map[*model.Property][]*model.Property
-	dirtyProperties map[*model.Property]struct{}
+	bindings      map[*model.Property]*binding
+	dependents    map[*model.Property][]*binding
+	dirtyBindings map[*binding]struct{}
+
+	// A temporary storage for expression evaluation. When we reevaluate the dirty expressions, we first store the
+	// results in this temporary storage and then we update all the properties at once. This way the evaluation is
+	// independent from order. We have this map here to avoid allocation in each step.
+	pending map[*model.Property]any
 }
 
 func NewRuntime(entities map[string]model.Entity) *Runtime {
@@ -44,9 +49,10 @@ func NewRuntime(entities map[string]model.Entity) *Runtime {
 		properties: map[string]*model.Property{},
 		paths:      map[*model.Property]string{},
 
-		bindings:        map[*model.Property]*binding{},
-		dependents:      map[*model.Property][]*model.Property{},
-		dirtyProperties: map[*model.Property]struct{}{},
+		bindings:      map[*model.Property]*binding{},
+		dependents:    map[*model.Property][]*binding{},
+		dirtyBindings: map[*binding]struct{}{},
+		pending:       map[*model.Property]any{},
 	}
 
 	for name, entity := range entities {
@@ -92,58 +98,72 @@ func (r *Runtime) Bind(target *model.Property, expression *expr.Expression) {
 	binding := &binding{target: target, expression: expression}
 	for _, path := range expression.Dependencies() {
 		prop := r.properties[path]
-		r.dependents[prop] = append(r.dependents[prop], target)
+		r.dependents[prop] = append(r.dependents[prop], binding)
 	}
 
 	r.bindings[target] = binding
-	r.dirtyProperties[target] = struct{}{}
+	r.dirtyBindings[binding] = struct{}{}
 }
 
 func (r *Runtime) Tick(now int64, changes map[string]any, writes ...Write) {
-	// Clear changed flags and collect dirty expressions
-	dirtyBindings := map[*binding]struct{}{}
-	for p := range r.dirtyProperties {
-		p.Changed = false
-		for _, d := range r.dependents[p] {
-			b := r.bindings[d]
-			dirtyBindings[b] = struct{}{}
+	// Apply external inputs
+	for _, w := range writes {
+		prop, ok := r.properties[w.Path]
+		if !ok {
+			// Invalid path, we should log it
+			continue
 		}
-	}
 
-	// Evaluate expressions
-	for b := range dirtyBindings {
-		b.pending = b.expression.Eval(r.resolve)
-	}
-
-	// Apply pending expression updates
-	clear(r.dirtyProperties)
-	for b := range dirtyBindings {
-		b.target.Set(b.pending)
-		if b.target.Changed {
-			changes[r.paths[b.target]] = b.target.Value()
-			r.dirtyProperties[b.target] = struct{}{}
-		}
-	}
-
-	// Update entities
-	for _, e := range r.entities {
-		e.Update(now)
-		for _, p := range e.GetProperties() {
-			if p.Changed {
-				changes[r.paths[p]] = p.Value()
-				r.dirtyProperties[p] = struct{}{}
+		prop.Set(w.Value)
+		if prop.Changed {
+			// We reset the Changed flag. Entities don't need it for output properties and this way the Changed flag
+			// will clearly identify if an output property was changed by the entity Update call.
+			prop.Changed = false
+			changes[r.paths[prop]] = prop.Value()
+			for _, d := range r.dependents[prop] {
+				r.dirtyBindings[d] = struct{}{}
 			}
 		}
 	}
 
-	// Apply external inputs
-	for _, w := range writes {
-		prop, ok := r.properties[w.Path]
-		if ok {
-			prop.Set(w.Value)
+	// We evaluate expressions repeatedly until they converge to a stable state.
+	// We want to make sure that longer paths (e.g. through variables) are not delayed compared to shorter paths,
+	// otherwise the user would need to fight race conditions and they might need to introduce unneded variables just
+	// to fix timing issues.
+	for len(r.dirtyBindings) > 0 {
+		// Evaluate expressions
+		clear(r.pending)
+		for b := range r.dirtyBindings {
+			r.pending[b.target] = b.expression.Eval(r.resolve)
+		}
+
+		// Apply pending expression updates
+		clear(r.dirtyBindings)
+		for prop, value := range r.pending {
+			prop.Set(value)
 			if prop.Changed {
-				changes[w.Path] = prop.Value()
-				r.dirtyProperties[prop] = struct{}{}
+				for _, d := range r.dependents[prop] {
+					r.dirtyBindings[d] = struct{}{}
+				}
+			}
+		}
+	}
+
+	// Update entities.
+	for _, e := range r.entities {
+		e.Update(now)
+		for _, prop := range e.GetProperties() {
+			if prop.Changed {
+				// Expressions update inputs, entities update outputs. We collect all of them to publish the changed
+				// values, but we only need to mark dependent expressions of output properties. Input properties were
+				// completely handled in the expression update phase.
+				prop.Changed = false
+				changes[r.paths[prop]] = prop.Value()
+				if prop.Definition.Kind == model.PropertyKindOutput {
+					for _, d := range r.dependents[prop] {
+						r.dirtyBindings[d] = struct{}{}
+					}
+				}
 			}
 		}
 	}
