@@ -99,3 +99,27 @@ func TestExpressionsSampleTogether(t *testing.T) {
 		}
 	}
 }
+
+// Tests that chains of expressions are evaluated in a single tick.
+func TestExpressionChain(t *testing.T) {
+	a := model.NewValue()
+	b := model.NewValue()
+	c := model.NewValue()
+
+	r := NewRuntime(map[string]model.Entity{
+		"A": a,
+		"B": b,
+		"C": c,
+	})
+
+	r.Bind(&a.Value, parse(t, "1"))
+	r.Bind(&b.Value, parse(t, "A"))
+	r.Bind(&c.Value, parse(t, "B"))
+
+	changes := map[string]any{}
+	r.Tick(0, changes)
+
+	if got := c.Value.Int(); got != 1 {
+		t.Fatalf("got %d, want %d", got, 1)
+	}
+}
