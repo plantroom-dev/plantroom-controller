@@ -21,6 +21,13 @@ var timerStart = PropertyDefinition{
 	Type:        PropertyTypeBool,
 }
 
+var timerReset = PropertyDefinition{
+	Name:        "Reset",
+	Description: "Stops the timer and keeps it from starting while true.",
+	Kind:        PropertyKindInput,
+	Type:        PropertyTypeBool,
+}
+
 var timerActive = PropertyDefinition{
 	Name:        "Active",
 	Description: "It's `true` while the timer is running, otherwise it's `false`.",
@@ -32,6 +39,7 @@ func NewTimer() *timer {
 	return &timer{
 		Duration: Property{Definition: &timerDuration},
 		Start:    Property{Definition: &timerStart},
+		Reset:    Property{Definition: &timerReset},
 		Active:   Property{Definition: &timerActive, value: false},
 	}
 }
@@ -41,6 +49,7 @@ var _ Entity = (*timer)(nil)
 type timer struct {
 	Duration Property
 	Start    Property
+	Reset    Property
 	Active   Property
 
 	completeAt int64
@@ -51,10 +60,16 @@ func (t *timer) Definition() *EntityDefinition {
 }
 
 func (t *timer) GetProperties() []*Property {
-	return []*Property{&t.Duration, &t.Start, &t.Active}
+	return []*Property{&t.Duration, &t.Start, &t.Reset, &t.Active}
 }
 
 func (t *timer) Update(now int64) {
+	if t.Reset.Bool() {
+		t.Active.Set(false)
+		t.completeAt = -1
+		return
+	}
+
 	if t.Start.Bool() && t.Start.Changed {
 		t.Active.Set(true)
 		t.completeAt = now + int64(t.Duration.Int())
