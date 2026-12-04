@@ -22,6 +22,11 @@ type Write struct {
 	Value any
 }
 
+// Represents errors that occurs during runtime execution caused by the user-defined program.
+type RuntimeError struct {
+	Message string
+}
+
 // TODO: do we actually need this type?
 type binding struct {
 	target     *model.Property
@@ -105,7 +110,9 @@ func (r *Runtime) Bind(target *model.Property, expression *expr.Expression) {
 	r.dirtyBindings[binding] = struct{}{}
 }
 
-func (r *Runtime) Tick(now int64, changes map[string]any, writes ...Write) {
+func (r *Runtime) Tick(now int64, changes map[string]any, writes ...Write) []RuntimeError {
+	var errors []RuntimeError
+
 	// Apply external inputs
 	for _, w := range writes {
 		prop, ok := r.properties[w.Path]
@@ -137,7 +144,7 @@ func (r *Runtime) Tick(now int64, changes map[string]any, writes ...Write) {
 	// fix timing issues.
 	for i := 0; len(r.dirtyBindings) > 0; i++ {
 		if i >= 100 {
-			// TODO: we should log that the expressions did not converge under a certain limit
+			errors = append(errors, RuntimeError{Message: "Expressions did not converge."})
 			break
 		}
 
@@ -177,6 +184,8 @@ func (r *Runtime) Tick(now int64, changes map[string]any, writes ...Write) {
 			}
 		}
 	}
+
+	return errors
 }
 
 func (r *Runtime) resolve(name string) any {

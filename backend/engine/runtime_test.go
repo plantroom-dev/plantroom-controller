@@ -100,7 +100,7 @@ func TestExpressionsSampleTogether(t *testing.T) {
 	}
 }
 
-// Tests that chains of expressions are evaluated in a single tick.
+// Chains of expressions are evaluated in a single tick.
 func TestExpressionChain(t *testing.T) {
 	// Arrange
 	a := model.NewValue()
@@ -126,7 +126,7 @@ func TestExpressionChain(t *testing.T) {
 	}
 }
 
-// Tests that converging recursive expressions are evaluated without infinite loops.
+// Converging recursive expressions are evaluated without infinite loops.
 func TestRecursiveExpression(t *testing.T) {
 	// Arrange
 	a := model.NewValue()
@@ -134,18 +134,19 @@ func TestRecursiveExpression(t *testing.T) {
 	r.Bind(&a.Value, parse(t, "A == null ? 1 : A"))
 
 	// Act
-	r.Tick(0, map[string]any{})
+	errors := r.Tick(0, map[string]any{})
 
 	// Assert
+	if len(errors) != 0 {
+		t.Fatalf("got runtime errors: %v", errors)
+	}
+
 	if got := a.Value.Int(); got != 1 {
 		t.Fatalf("got %d, want 1", got)
 	}
-
-	// TODO: Assert that there was no runtime error. Right now the test can't detect if the expression was reevaluated
-	// itself in an infinite loop, because the iteration limit stops it anyways.
 }
 
-// Tests that diverging expression evaluations are interrupted after 100 iterations.
+// Diverging expression evaluations are interrupted after 100 iterations.
 func TestInfiniteRecursiveExpression(t *testing.T) {
 	// Arrange
 	a := model.NewValue()
@@ -153,12 +154,14 @@ func TestInfiniteRecursiveExpression(t *testing.T) {
 	r.Bind(&a.Value, parse(t, "A == null ? 1 : A + 1"))
 
 	// Act
-	r.Tick(0, map[string]any{})
+	errors := r.Tick(0, map[string]any{})
 
 	// Assert
-	if got := a.Value.Int(); got != 100 {
-		t.Fatalf("got %d, want 100", got)
+	if len(errors) == 0 {
+		t.Fatalf("got no runtime error, want expressions not converging")
 	}
 
-	// TODO: Assert that there was a runtime error.
+	if got := a.Value.Int(); got != 100 {
+		t.Fatalf("iterations: got %d, want 100", got)
+	}
 }
