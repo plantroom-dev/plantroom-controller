@@ -25,6 +25,6 @@ Entities:
     Start: !expr PowerSwitch && GarageButton
 
   - Id: R3Toggle
-    Type: Memory
+    Type: Register
     Set: !expr ToggleR3Button
     Value: !expr "!R3Toggle"

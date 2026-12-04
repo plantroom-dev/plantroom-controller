@@ -1,67 +1,67 @@
 package model
 
-var memoryDefinition = EntityDefinition{
-	Name:        "Memory",
+var registerDefinition = EntityDefinition{
+	Name:        "Register",
 	Description: "Stores a snapshot of `Input` when triggered by `Set` and holds it until the next trigger or reset.",
-	Primary:     &memoryOutput,
-	New:         func() Entity { return NewMemory() },
+	Primary:     &registerOutput,
+	New:         func() Entity { return NewRegister() },
 }
 
-var memorySet = PropertyDefinition{
+var registerSet = PropertyDefinition{
 	Name:        "Set",
 	Description: "Triggers a copy from `Input` to `Output` when it changes to `true`. `Reset` has to be inactive.",
 	Kind:        PropertyKindInput,
 	Type:        PropertyTypeBool,
 }
 
-var memoryReset = PropertyDefinition{
+var registerReset = PropertyDefinition{
 	Name:        "Reset",
 	Description: "Sets `Output` to `null` and prevents any updates while true.",
 	Kind:        PropertyKindInput,
 	Type:        PropertyTypeBool,
 }
 
-var memoryInput = PropertyDefinition{
+var registerInput = PropertyDefinition{
 	Name:        "Input",
-	Description: "The value to store when the memory is triggered.",
+	Description: "The value to store when the register is triggered.",
 	Kind:        PropertyKindInput,
 	Type:        PropertyTypeAny,
 }
 
-var memoryOutput = PropertyDefinition{
+var registerOutput = PropertyDefinition{
 	Name:        "Output",
 	Description: "The last stored value or `null` if there isn't any.",
 	Kind:        PropertyKindOutput,
 	Type:        PropertyTypeAny,
 }
 
-func NewMemory() *memory {
-	return &memory{
-		set:    Property{Definition: &memorySet},
-		reset:  Property{Definition: &memoryReset},
-		input:  Property{Definition: &memoryInput},
-		output: Property{Definition: &memoryOutput},
+func NewRegister() *register {
+	return &register{
+		set:    Property{Definition: &registerSet},
+		reset:  Property{Definition: &registerReset},
+		input:  Property{Definition: &registerInput},
+		output: Property{Definition: &registerOutput},
 	}
 }
 
-var _ Entity = (*memory)(nil)
+var _ Entity = (*register)(nil)
 
-type memory struct {
+type register struct {
 	set    Property
 	reset  Property
 	input  Property
 	output Property
 }
 
-func (m *memory) Definition() *EntityDefinition {
-	return &memoryDefinition
+func (m *register) Definition() *EntityDefinition {
+	return &registerDefinition
 }
 
-func (m *memory) GetProperties() []*Property {
+func (m *register) GetProperties() []*Property {
 	return []*Property{&m.set, &m.reset, &m.input, &m.output}
 }
 
-func (m *memory) Update(now int64) {
+func (m *register) Update(now int64) {
 	if m.reset.Bool() {
 		m.output.Set(nil)
 	} else if m.set.Bool() && m.set.Changed {
