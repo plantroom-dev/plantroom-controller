@@ -64,7 +64,7 @@ func (m *register) GetProperties() []*Property {
 func (m *register) Update(now int64) {
 	if m.reset.Bool() {
 		m.output.Set(nil)
-	} else if m.set.Bool() && m.set.Changed {
+	} else if m.set.Bool() && m.set.Changed() {
 		m.output.Set(m.input.Value())
 	}
 }

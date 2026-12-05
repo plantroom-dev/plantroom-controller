@@ -53,7 +53,7 @@ func (s *toggle) GetProperties() []*Property {
 }
 
 func (s *toggle) Update(now int64) {
-	if !s.Input.Changed || s.Input.Value() == nil {
+	if !s.Input.Changed() || s.Input.Value() == nil {
 		return
 	}
 

@@ -44,7 +44,7 @@ func (cd *changeDetector) GetProperties() []*Property {
 }
 
 func (cd *changeDetector) Update(now int64) {
-	if cd.Input.Changed {
+	if cd.Input.Changed() {
 		cd.Output.Set(true)
 	} else if cd.Output.Bool() == true {
 		cd.Output.Set(false)

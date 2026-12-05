@@ -132,10 +132,10 @@ func (r *Runtime) Tick(now int64, changes map[string]any, writes ...Write) []Run
 			continue
 		}
 
-		if prop.Changed {
+		if prop.Changed() {
 			// We reset the Changed flag. Entities don't need it for output properties and this way the Changed flag
 			// will clearly identify if an output property was changed by the entity Update call.
-			prop.Changed = false
+			prop.Commit()
 			changes[r.paths[prop]] = prop.Value()
 			for _, d := range r.dependents[prop] {
 				r.dirtyBindings[d] = struct{}{}
@@ -186,11 +186,11 @@ func (r *Runtime) Tick(now int64, changes map[string]any, writes ...Write) []Run
 	for _, e := range r.entities {
 		e.Update(now)
 		for _, prop := range e.GetProperties() {
-			if prop.Changed {
+			if prop.Changed() {
 				// Expressions update inputs, entities update outputs. We collect all of them to publish the changed
 				// values, but we only need to mark dependent expressions of output properties. Input properties were
 				// completely handled in the expression update phase.
-				prop.Changed = false
+				prop.Commit()
 				changes[r.paths[prop]] = prop.Value()
 				if prop.Definition.Kind == model.PropertyKindOutput {
 					for _, d := range r.dependents[prop] {

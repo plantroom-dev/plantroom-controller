@@ -48,11 +48,13 @@ type PropertyDefinition struct {
 
 type Property struct {
 	Definition *PropertyDefinition
-	value      any
 
-	// Indicates whether the value has changed since the last time the entity saw it. The flag is cleared after each
-	// entity update, so it cannot be used to detect if an output property was just changed.
-	Changed bool
+	// The value of the property before expression reevaluation starts. Properties might go through transient states
+	// during expression reevaluation and we don't want those transient states to trigger entities. We want all
+	// expressions to converge and only then check if a property has actually changed or not.
+	originalValue any
+
+	value any
 }
 
 func (p *Property) Value() any {
@@ -77,7 +79,6 @@ func (p *Property) Set(value any) bool {
 	if value == nil {
 		if p.value != nil {
 			p.value = value
-			p.Changed = true
 		}
 
 		return true
@@ -117,10 +118,20 @@ func (p *Property) Set(value any) bool {
 
 	if p.value != value {
 		p.value = value
-		p.Changed = true
 	}
 
 	return value != nil
+}
+
+// Indicates whether this property has changed during the current evaluation cycle.
+func (p *Property) Changed() bool {
+	return p.value != p.originalValue
+}
+
+// Commit finalizes the property's value and clears the Changed flag. This method is called at the end of each
+// evaluation cycle.
+func (p *Property) Commit() {
+	p.originalValue = p.value
 }
 
 type Entity interface {

@@ -56,7 +56,7 @@ func (d *debounce) GetProperties() []*Property {
 }
 
 func (d *debounce) Update(now int64) {
-	if d.input.Changed {
+	if d.input.Changed() {
 		d.updateAt = now + int64(d.duration.Int())
 	} else if d.updateAt != -1 {
 		if now >= d.updateAt {

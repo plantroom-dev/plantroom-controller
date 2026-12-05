@@ -70,7 +70,7 @@ func (t *timer) Update(now int64) {
 		return
 	}
 
-	if t.Start.Bool() && t.Start.Changed {
+	if t.Start.Bool() && t.Start.Changed() {
 		t.Active.Set(true)
 		t.completeAt = now + int64(t.Duration.Int())
 	} else if t.Active.Bool() {

@@ -148,3 +148,27 @@ func TestDivergingExpressionIsDisabled(t *testing.T) {
 	assert.Empty(t, errors, 0)
 	assert.Equal(t, 100, a.Value.Int())
 }
+
+func TestTransientChangesShouldNotSetChanged(t *testing.T) {
+	toggle := model.NewToggle()
+	value := model.NewValue()
+	changeDetector := model.NewChangeDetector()
+
+	r := NewRuntime(map[string]model.Entity{
+		"Toggle":         toggle,
+		"Value":          value,
+		"ChangeDetector": changeDetector,
+	})
+
+	r.Bind(&value.Value, parse(t, "Toggle"))
+	r.Bind(&changeDetector.Input, parse(t, "Toggle == Value"))
+	r.Tick(0, map[string]any{}) // We make sure everything is initialized and settled
+
+	// Transient changes during expression evaluation should not set the Changed flag, they should be invisible to
+	// entities. This setup needs to evaluate the expressions in two iterations. At the end of the first iteration,
+	// Toggle is not equal to Value, so the ChangeDetector Input becomes false, then at the end of the second iteration
+	// it becomes true again. The change detector should not be aware of this transient state and it shouldn't be
+	// triggered.
+	r.Tick(0, map[string]any{}, Write{Path: "Toggle.Output", Value: true})
+	assert.Equal(t, false, changeDetector.Output.Bool())
+}
