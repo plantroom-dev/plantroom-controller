@@ -149,6 +149,7 @@ func (r *Runtime) Tick(now int64, changes map[string]any, writes ...Write) []Run
 	// fix timing issues.
 	for i := 0; len(r.dirtyBindings) > 0; i++ {
 		if i >= 100 {
+			clear(r.dirtyBindings)
 			errors = append(errors, RuntimeError{Message: "Expressions did not converge."})
 			break
 		}

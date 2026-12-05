@@ -5,6 +5,8 @@ import (
 
 	"plantroom-controller/engine/expr"
 	"plantroom-controller/engine/model"
+
+	"github.com/stretchr/testify/assert"
 )
 
 func parse(t *testing.T, source string) *expr.Expression {
@@ -100,9 +102,7 @@ func TestExpressionsSampleTogether(t *testing.T) {
 	}
 }
 
-// Chains of expressions are evaluated in a single tick.
 func TestExpressionChain(t *testing.T) {
-	// Arrange
 	a := model.NewValue()
 	b := model.NewValue()
 	c := model.NewValue()
@@ -117,51 +117,34 @@ func TestExpressionChain(t *testing.T) {
 	r.Bind(&b.Value, parse(t, "A"))
 	r.Bind(&c.Value, parse(t, "B"))
 
-	// Act
+	// Chains of expressions are evaluated in a single tick.
 	r.Tick(0, map[string]any{})
-
-	// Assert
-	if got := c.Value.Int(); got != 1 {
-		t.Fatalf("got %d, want %d", got, 1)
-	}
+	assert.Equal(t, 1, c.Value.Int())
 }
 
-// Converging recursive expressions are evaluated without infinite loops.
 func TestRecursiveExpression(t *testing.T) {
-	// Arrange
 	a := model.NewValue()
 	r := NewRuntime(map[string]model.Entity{"A": a})
 	r.Bind(&a.Value, parse(t, "A == null ? 1 : A"))
 
-	// Act
+	// Converging recursive expressions are evaluated without infinite loops.
 	errors := r.Tick(0, map[string]any{})
-
-	// Assert
-	if len(errors) != 0 {
-		t.Fatalf("got runtime errors: %v", errors)
-	}
-
-	if got := a.Value.Int(); got != 1 {
-		t.Fatalf("got %d, want 1", got)
-	}
+	assert.Empty(t, errors)
+	assert.Equal(t, 1, a.Value.Int())
 }
 
-// Diverging expression evaluations are interrupted after 100 iterations.
-func TestInfiniteRecursiveExpression(t *testing.T) {
-	// Arrange
+func TestDivergingExpressionIsDisabled(t *testing.T) {
 	a := model.NewValue()
 	r := NewRuntime(map[string]model.Entity{"A": a})
 	r.Bind(&a.Value, parse(t, "A == null ? 1 : A + 1"))
 
-	// Act
+	// The first tick stops after 100 iterations and return a runtime error.
 	errors := r.Tick(0, map[string]any{})
+	assert.Equal(t, []RuntimeError{{Message: "Expressions did not converge."}}, errors)
+	assert.Equal(t, 100, a.Value.Int())
 
-	// Assert
-	if len(errors) == 0 {
-		t.Fatalf("got no runtime error, want expressions not converging")
-	}
-
-	if got := a.Value.Int(); got != 100 {
-		t.Fatalf("iterations: got %d, want 100", got)
-	}
+	// Following ticks should not reevaluate the diverging expression.
+	errors = r.Tick(0, map[string]any{})
+	assert.Empty(t, errors, 0)
+	assert.Equal(t, 100, a.Value.Int())
 }
