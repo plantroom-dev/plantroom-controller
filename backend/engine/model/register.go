@@ -1,5 +1,7 @@
 package model
 
+import "math"
+
 var registerDefinition = EntityDefinition{
 	Name:        "Register",
 	Description: "Stores a snapshot of `Input` when triggered by `Set` and holds it until the next trigger or reset.",
@@ -68,5 +70,5 @@ func (m *register) Update(now int64) int64 {
 		m.output.Set(m.input.Value())
 	}
 
-	return -1
+	return math.MaxInt64
 }

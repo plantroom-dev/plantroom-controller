@@ -1,5 +1,7 @@
 package model
 
+import "math"
+
 var buttonDefinition = EntityDefinition{
 	Name:        "Button",
 	Description: "Creates a button on the dashboard that the user can interact with. It outputs `true` for one step to indicate a button press.",
@@ -50,5 +52,5 @@ func (b *button) Update(now int64) int64 {
 		b.Pressed.Set(false)
 	}
 
-	return -1
+	return math.MaxInt64
 }

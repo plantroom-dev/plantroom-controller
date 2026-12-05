@@ -137,5 +137,13 @@ func (p *Property) Commit() {
 type Entity interface {
 	Definition() *EntityDefinition
 	GetProperties() []*Property
+
+	// Updates the entity state. It considers property values, their Changed flags and the advancement of time and
+	// returns the timestamp the entity will have to be updated again in the future. Any changed inputs will trigger
+	// an update immediately so the entity can reevalute its state.
+	//
+	// Returning `now` indicates that the entity needs to be updated immediately in a subsequent runtime step. This is
+	// useful for generating pulses. Returning `math.MaxInt64` indicates that the entity does not need to be
+	// updated again unless an input property changes.
 	Update(now int64) int64
 }

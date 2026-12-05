@@ -1,5 +1,7 @@
 package model
 
+import "math"
+
 var valueDefinition = EntityDefinition{
 	Name:        "Value",
 	Description: "A place for a fixed value or a calculation that other expressions can reference.",
@@ -35,5 +37,5 @@ func (v *value) GetProperties() []*Property {
 }
 
 func (v *value) Update(now int64) int64 {
-	return -1
+	return math.MaxInt64
 }

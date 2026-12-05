@@ -40,19 +40,19 @@ func TestPumpTrace(t *testing.T) {
 		relay   bool
 	}
 	steps := []struct {
-		now    int64
-		writes []Write
-		want   values
+		now   int64
+		input map[string]any
+		want  values
 	}{
 		{0, nil, values{false, false, false}},
-		{0, []Write{{"Button", true}}, values{false, true, false}},
+		{0, map[string]any{"Button": true}, values{false, true, false}},
 		{0, nil, values{false, true, true}},
 		{120_000, nil, values{false, false, true}},
 		{120_000, nil, values{false, false, false}},
 	}
 	for i, s := range steps {
-		if s.writes != nil {
-			r.Apply(map[string]any{}, s.writes...)
+		if s.input != nil {
+			r.Apply(map[string]any{}, s.input)
 		}
 
 		r.Step(s.now, map[string]any{})
@@ -84,22 +84,22 @@ func TestExpressionsSampleTogether(t *testing.T) {
 		detectorOutput bool
 	}
 	steps := []struct {
-		writes []Write
-		want   values
+		input map[string]any
+		want  values
 	}{
 		// First step registers a change because the change detector input goes from `null` to `false`.
 		// TODO: Maybe we need an initial stabilization to avoid this? Or maybe this is preferable? How can we
 		// intentionally allow/disallow first-step detections?
 		{nil, values{false, false, false, true}},
 		{nil, values{false, false, false, false}},
-		{[]Write{{"Source", true}}, values{true, true, true, true}},
+		{map[string]any{"Source": true}, values{true, true, true, true}},
 		{nil, values{true, true, true, false}},
-		{[]Write{{"Source", false}}, values{false, false, false, true}},
+		{map[string]any{"Source": false}, values{false, false, false, true}},
 		{nil, values{false, false, false, false}},
 	}
 	for i, s := range steps {
-		if s.writes != nil {
-			r.Apply(map[string]any{}, s.writes...)
+		if s.input != nil {
+			r.Apply(map[string]any{}, s.input)
 		}
 
 		r.Step(0, map[string]any{})
@@ -177,7 +177,7 @@ func TestTransientChangesShouldNotSetChanged(t *testing.T) {
 	// Toggle is not equal to Value, so the ChangeDetector Input becomes false, then at the end of the second iteration
 	// it becomes true again. The change detector should not be aware of this transient state and it shouldn't be
 	// triggered.
-	r.Apply(map[string]any{}, Write{Path: "Toggle.Output", Value: true})
+	r.Apply(map[string]any{}, map[string]any{"Toggle.Output": true})
 	r.Step(0, map[string]any{})
 	assert.Equal(t, false, changeDetector.Output.Bool())
 }

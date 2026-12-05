@@ -10,109 +10,131 @@ import (
 
 type Runner struct {
 	runtime       *Runtime
-	interval      int
 	mu            sync.Mutex
 	running       bool
-	pending       []Write
 	subscriptions map[*func(map[string]any)]struct{}
+	inputs        chan map[string]any
 }
 
-func NewRunner(r *Runtime, interval int) *Runner {
-	return &Runner{runtime: r, interval: interval, subscriptions: map[*func(map[string]any)]struct{}{}}
+func NewRunner(r *Runtime) *Runner {
+	return &Runner{
+		runtime:       r,
+		subscriptions: map[*func(map[string]any)]struct{}{},
+		inputs:        make(chan map[string]any),
+	}
 }
 
-func (s *Runner) Submit(path string, value any) bool {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
-	if s.runtime.properties[path] == nil {
+func (r *Runner) Submit(path string, value any) bool {
+	if r.runtime.properties[path] == nil {
 		return false
 	}
 
-	s.pending = append(s.pending, Write{path, value})
+	r.inputs <- map[string]any{path: value}
 	return true
 }
 
-func (s *Runner) Snapshot() []EntitySnapshot {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+func (r *Runner) Snapshot() []EntitySnapshot {
+	r.mu.Lock()
+	defer r.mu.Unlock()
 
-	return s.runtime.Snapshot()
+	return r.runtime.Snapshot()
 }
 
-func (s *Runner) Entity(id string) (EntitySnapshot, bool) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+func (r *Runner) Entity(id string) (EntitySnapshot, bool) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
 
-	return s.runtime.Entity(id)
+	return r.runtime.Entity(id)
 }
 
-func (s *Runner) Subscribe(callback func(map[string]any)) ([]EntitySnapshot, func()) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+func (r *Runner) Subscribe(callback func(map[string]any)) ([]EntitySnapshot, func()) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
 
-	s.subscriptions[&callback] = struct{}{}
-	return s.runtime.Snapshot(), func() {
-		s.mu.Lock()
-		defer s.mu.Unlock()
+	r.subscriptions[&callback] = struct{}{}
+	return r.runtime.Snapshot(), func() {
+		r.mu.Lock()
+		defer r.mu.Unlock()
 
-		delete(s.subscriptions, &callback)
+		delete(r.subscriptions, &callback)
 	}
 }
 
-func (s *Runner) Run(ctx context.Context) error {
-	s.mu.Lock()
-	if s.running {
-		s.mu.Unlock()
+func (r *Runner) Run(ctx context.Context) error {
+	r.mu.Lock()
+	if r.running {
+		r.mu.Unlock()
 		return errors.New("runner already started")
 	}
-	s.running = true
-	s.mu.Unlock()
 
 	now := time.Now().UnixMilli()
-	now = now - now%int64(s.interval)
-	for {
-		now += int64(s.interval)
-		due := now - time.Now().UnixMilli()
-		if due < 0 {
-			due = 0
-		}
+	due := r.update(now, now, nil)
+	r.running = true
+	r.mu.Unlock()
 
+	for {
+		var input map[string]any
 		select {
 		case <-ctx.Done():
-			s.mu.Lock()
-			s.running = false
-			s.pending = nil
-			s.mu.Unlock()
+			r.mu.Lock()
+			r.running = false
+			r.mu.Unlock()
 
 			return ctx.Err()
-		case <-time.After(time.Duration(due) * time.Millisecond):
-			s.mu.Lock()
+		case <-time.After(time.Until(time.UnixMilli(due))):
+		case input = <-r.inputs:
+		}
 
-			changes := map[string]any{}
-			if len(s.pending) > 0 {
-				s.runtime.Apply(changes, s.pending...)
-				s.pending = s.pending[:0]
-			}
+		r.mu.Lock()
+		now := time.Now().UnixMilli()
+		if now > due {
+			// This means we're late. It's completely normal to be late by 1 ms here and there, but it might indicate
+			// that we're overloaded and we can't keep up with the updates. Either way we want to work with the due
+			// timestamp to keep the simulation deterministic. We were supposed to be here at the due timestamp and we
+			// act like that's the case. The next delays will hopefully compansate.
+			// TODO: If we lag more than a certain threshold, jump to the current time and persist the time jump so it
+			// can be replayed. This is the only way to handle lagging and keep the simulation deterministic.
+			now = due
+		}
 
-			for {
-				nextUpdateAt, errors := s.runtime.Step(now, changes)
-				for _, e := range errors {
-					log.Printf("Runtime error: %v\n", e)
-				}
+		due = r.update(due, now, input)
+		r.mu.Unlock()
+	}
+}
 
-				if nextUpdateAt != 0 {
-					break
-				}
-			}
+func (r *Runner) update(due, now int64, input map[string]any) int64 {
+	changes := map[string]any{}
+	if now >= due {
+		due = r.settle(now, changes)
+	}
 
-			if len(changes) > 0 {
-				for callback := range s.subscriptions {
-					(*callback)(changes)
-				}
-			}
+	if input != nil {
+		errors := r.runtime.Apply(changes, input)
+		for _, e := range errors {
+			log.Printf("Runtime error: %v\n", e)
+		}
 
-			s.mu.Unlock()
+		due = r.settle(now, changes)
+	}
+
+	if len(changes) > 0 {
+		for callback := range r.subscriptions {
+			(*callback)(changes)
+		}
+	}
+
+	return due
+}
+
+func (r *Runner) settle(now int64, changes map[string]any) int64 {
+	for {
+		due, errors := r.runtime.Step(now, changes)
+		for _, e := range errors {
+			log.Printf("Runtime error: %v\n", e)
+		}
+
+		if due > now {
+			return due
 		}
 	}
 }

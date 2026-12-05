@@ -37,7 +37,7 @@ func main() {
 
 	log.Printf("Loaded %d program files from %s", len(files), *programDir)
 
-	runner := engine.NewRunner(runtime, 100)
+	runner := engine.NewRunner(runtime)
 	go func() {
 		if err := runner.Run(context.Background()); err != nil {
 			log.Fatalf("Runtime runner stopped: %v", err)

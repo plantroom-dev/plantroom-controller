@@ -1,5 +1,7 @@
 package model
 
+import "math"
+
 var toggleDefinition = EntityDefinition{
 	Name:        "Toggle",
 	Description: "A simple toggle that can be switched on and off.",
@@ -57,5 +59,5 @@ func (s *toggle) Update(now int64) int64 {
 		s.Output.Set(s.Input.Bool())
 	}
 
-	return -1
+	return math.MaxInt64
 }

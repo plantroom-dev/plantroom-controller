@@ -1,5 +1,7 @@
 package model
 
+import "math"
+
 var debounceDefinition = EntityDefinition{
 	Name:        "Debounce",
 	Description: "Filters out quick changes by updating `Output` only after `Input` stays unchanged for `Duration`.",
@@ -33,7 +35,7 @@ func NewDebounce() *debounce {
 		input:    Property{Definition: &debounceInput},
 		duration: Property{Definition: &debounceDuration},
 		output:   Property{Definition: &debounceOutput},
-		updateAt: -1,
+		updateAt: math.MaxInt64,
 	}
 }
 
@@ -58,10 +60,10 @@ func (d *debounce) GetProperties() []*Property {
 func (d *debounce) Update(now int64) int64 {
 	if d.input.Changed() {
 		d.updateAt = now + int64(d.duration.Int())
-	} else if d.updateAt != -1 {
+	} else if d.updateAt != math.MaxInt64 {
 		if now >= d.updateAt {
 			d.output.Set(d.input.Value())
-			d.updateAt = -1
+			d.updateAt = math.MaxInt64
 		}
 	}
 

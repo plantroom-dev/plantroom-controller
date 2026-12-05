@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"math"
 	"plantroom-controller/engine/expr"
 	"plantroom-controller/engine/model"
 )
@@ -15,11 +16,6 @@ type PropertySnapshot struct {
 	Path       string
 	Definition *model.PropertyDefinition
 	Value      any
-}
-
-type Write struct {
-	Path  string
-	Value any
 }
 
 // Represents errors that occurs during runtime execution caused by the user-defined program.
@@ -110,25 +106,25 @@ func (r *Runtime) Bind(target *model.Property, expression *expr.Expression) {
 	r.dirtyBindings[binding] = struct{}{}
 }
 
-func (r *Runtime) Apply(changes map[string]any, writes ...Write) []RuntimeError {
+func (r *Runtime) Apply(changes map[string]any, input map[string]any) []RuntimeError {
 	var errors []RuntimeError
 
 	// Apply external inputs
-	for _, w := range writes {
-		prop, ok := r.properties[w.Path]
+	for path, value := range input {
+		prop, ok := r.properties[path]
 		if !ok {
-			errors = append(errors, RuntimeError{Message: "Invalid path: " + w.Path})
+			errors = append(errors, RuntimeError{Message: "Invalid path: " + path})
 			continue
 		}
 
 		if prop.Definition.Kind != model.PropertyKindOutput {
-			errors = append(errors, RuntimeError{Message: "Cannot update input or config property: " + w.Path})
+			errors = append(errors, RuntimeError{Message: "Cannot update input or config property: " + path})
 			continue
 		}
 
-		ok = prop.Set(w.Value)
+		ok = prop.Set(value)
 		if !ok {
-			errors = append(errors, RuntimeError{Message: "Failed to update property: " + w.Path})
+			errors = append(errors, RuntimeError{Message: "Failed to update property: " + path})
 			continue
 		}
 
@@ -189,11 +185,11 @@ func (r *Runtime) Step(now int64, changes map[string]any) (int64, []RuntimeError
 	}
 
 	// Update entities.
-	var minNextUpdateAt int64 = -1
+	var minDue int64 = math.MaxInt64
 	for _, e := range r.entities {
-		nextUpdateAt := e.Update(now)
-		if nextUpdateAt != -1 && (minNextUpdateAt == -1 || nextUpdateAt < minNextUpdateAt) {
-			minNextUpdateAt = nextUpdateAt
+		due := e.Update(now)
+		if due < minDue {
+			minDue = due
 		}
 
 		for _, prop := range e.GetProperties() {
@@ -203,7 +199,7 @@ func (r *Runtime) Step(now int64, changes map[string]any) (int64, []RuntimeError
 				// completely handled in the expression update phase.
 				prop.Commit()
 				changes[r.paths[prop]] = prop.Value()
-				minNextUpdateAt = 0
+				minDue = now
 				if prop.Definition.Kind == model.PropertyKindOutput {
 					for _, d := range r.dependents[prop] {
 						r.dirtyBindings[d] = struct{}{}
@@ -213,7 +209,7 @@ func (r *Runtime) Step(now int64, changes map[string]any) (int64, []RuntimeError
 		}
 	}
 
-	return minNextUpdateAt, errors
+	return minDue, errors
 }
 
 func (r *Runtime) resolve(name string) any {

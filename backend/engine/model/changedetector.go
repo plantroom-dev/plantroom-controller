@@ -1,5 +1,7 @@
 package model
 
+import "math"
+
 var changeDetectorDefinition = EntityDefinition{
 	Name:        "Change detector",
 	Description: "It outputs `true` for a step whenever the input changes. This way a change of a value can be used as a trigger, like starting a timer.",
@@ -50,5 +52,5 @@ func (cd *changeDetector) Update(now int64) int64 {
 		cd.Output.Set(false)
 	}
 
-	return -1
+	return math.MaxInt64
 }

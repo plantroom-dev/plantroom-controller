@@ -1,5 +1,7 @@
 package model
 
+import "math"
+
 var timerDefinition = EntityDefinition{
 	Name:        "Timer",
 	Description: "A countdown timer that can be used to implement delays or timeouts.",
@@ -41,7 +43,7 @@ func NewTimer() *timer {
 		Start:      Property{Definition: &timerStart},
 		Reset:      Property{Definition: &timerReset},
 		Active:     Property{Definition: &timerActive, value: false},
-		completeAt: -1,
+		completeAt: math.MaxInt64,
 	}
 }
 
@@ -67,14 +69,14 @@ func (t *timer) GetProperties() []*Property {
 func (t *timer) Update(now int64) int64 {
 	if t.Reset.Bool() {
 		t.Active.Set(false)
-		t.completeAt = -1
+		t.completeAt = math.MaxInt64
 	} else if t.Start.Bool() && t.Start.Changed() {
 		t.Active.Set(true)
 		t.completeAt = now + int64(t.Duration.Int())
 	} else if t.Active.Bool() {
 		if now >= t.completeAt {
 			t.Active.Set(false)
-			t.completeAt = -1
+			t.completeAt = math.MaxInt64
 		}
 	}
 
