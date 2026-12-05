@@ -34,5 +34,6 @@ func (v *value) GetProperties() []*Property {
 	return []*Property{&v.Value}
 }
 
-func (v *value) Update(now int64) {
+func (v *value) Update(now int64) int64 {
+	return -1
 }

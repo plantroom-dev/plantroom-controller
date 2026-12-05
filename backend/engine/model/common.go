@@ -137,5 +137,5 @@ func (p *Property) Commit() {
 type Entity interface {
 	Definition() *EntityDefinition
 	GetProperties() []*Property
-	Update(now int64)
+	Update(now int64) int64
 }

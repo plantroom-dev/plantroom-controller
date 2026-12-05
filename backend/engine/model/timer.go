@@ -37,10 +37,11 @@ var timerActive = PropertyDefinition{
 
 func NewTimer() *timer {
 	return &timer{
-		Duration: Property{Definition: &timerDuration},
-		Start:    Property{Definition: &timerStart},
-		Reset:    Property{Definition: &timerReset},
-		Active:   Property{Definition: &timerActive, value: false},
+		Duration:   Property{Definition: &timerDuration},
+		Start:      Property{Definition: &timerStart},
+		Reset:      Property{Definition: &timerReset},
+		Active:     Property{Definition: &timerActive, value: false},
+		completeAt: -1,
 	}
 }
 
@@ -63,14 +64,11 @@ func (t *timer) GetProperties() []*Property {
 	return []*Property{&t.Duration, &t.Start, &t.Reset, &t.Active}
 }
 
-func (t *timer) Update(now int64) {
+func (t *timer) Update(now int64) int64 {
 	if t.Reset.Bool() {
 		t.Active.Set(false)
 		t.completeAt = -1
-		return
-	}
-
-	if t.Start.Bool() && t.Start.Changed() {
+	} else if t.Start.Bool() && t.Start.Changed() {
 		t.Active.Set(true)
 		t.completeAt = now + int64(t.Duration.Int())
 	} else if t.Active.Bool() {
@@ -79,4 +77,6 @@ func (t *timer) Update(now int64) {
 			t.completeAt = -1
 		}
 	}
+
+	return t.completeAt
 }

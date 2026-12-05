@@ -146,7 +146,7 @@ func (r *Runtime) Apply(changes map[string]any, writes ...Write) []RuntimeError 
 	return errors
 }
 
-func (r *Runtime) Step(now int64, changes map[string]any) []RuntimeError {
+func (r *Runtime) Step(now int64, changes map[string]any) (int64, []RuntimeError) {
 	var errors []RuntimeError
 
 	// We evaluate expressions repeatedly until they converge to a stable state.
@@ -189,8 +189,13 @@ func (r *Runtime) Step(now int64, changes map[string]any) []RuntimeError {
 	}
 
 	// Update entities.
+	var minNextUpdateAt int64 = -1
 	for _, e := range r.entities {
-		e.Update(now)
+		nextUpdateAt := e.Update(now)
+		if nextUpdateAt != -1 && (minNextUpdateAt == -1 || nextUpdateAt < minNextUpdateAt) {
+			minNextUpdateAt = nextUpdateAt
+		}
+
 		for _, prop := range e.GetProperties() {
 			if prop.Changed() {
 				// Expressions update inputs, entities update outputs. We collect all of them to publish the changed
@@ -198,6 +203,7 @@ func (r *Runtime) Step(now int64, changes map[string]any) []RuntimeError {
 				// completely handled in the expression update phase.
 				prop.Commit()
 				changes[r.paths[prop]] = prop.Value()
+				minNextUpdateAt = 0
 				if prop.Definition.Kind == model.PropertyKindOutput {
 					for _, d := range r.dependents[prop] {
 						r.dirtyBindings[d] = struct{}{}
@@ -207,7 +213,7 @@ func (r *Runtime) Step(now int64, changes map[string]any) []RuntimeError {
 		}
 	}
 
-	return errors
+	return minNextUpdateAt, errors
 }
 
 func (r *Runtime) resolve(name string) any {

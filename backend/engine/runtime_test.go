@@ -136,7 +136,7 @@ func TestRecursiveExpression(t *testing.T) {
 	r.Bind(&a.Value, parse(t, "A == null ? 1 : A"))
 
 	// Converging recursive expressions are evaluated without infinite loops.
-	errors := r.Step(0, map[string]any{})
+	_, errors := r.Step(0, map[string]any{})
 	assert.Empty(t, errors)
 	assert.Equal(t, 1, a.Value.Int())
 }
@@ -147,12 +147,12 @@ func TestDivergingExpressionIsDisabled(t *testing.T) {
 	r.Bind(&a.Value, parse(t, "A == null ? 1 : A + 1"))
 
 	// The first step stops after 100 iterations and return a runtime error.
-	errors := r.Step(0, map[string]any{})
+	_, errors := r.Step(0, map[string]any{})
 	assert.Equal(t, []RuntimeError{{Message: "Expressions did not converge."}}, errors)
 	assert.Equal(t, 100, a.Value.Int())
 
 	// Following steps should not reevaluate the diverging expression.
-	errors = r.Step(0, map[string]any{})
+	_, errors = r.Step(0, map[string]any{})
 	assert.Empty(t, errors, 0)
 	assert.Equal(t, 100, a.Value.Int())
 }

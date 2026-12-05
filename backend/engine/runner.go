@@ -3,6 +3,7 @@ package engine
 import (
 	"context"
 	"errors"
+	"log"
 	"sync"
 	"time"
 )
@@ -94,7 +95,17 @@ func (s *Runner) Run(ctx context.Context) error {
 				s.pending = s.pending[:0]
 			}
 
-			s.runtime.Step(now, changes)
+			for {
+				nextUpdateAt, errors := s.runtime.Step(now, changes)
+				for _, e := range errors {
+					log.Printf("Runtime error: %v\n", e)
+				}
+
+				if nextUpdateAt != 0 {
+					break
+				}
+			}
+
 			if len(changes) > 0 {
 				for callback := range s.subscriptions {
 					(*callback)(changes)

@@ -52,10 +52,10 @@ func (s *toggle) GetProperties() []*Property {
 	return []*Property{&s.Label, &s.Input, &s.Output}
 }
 
-func (s *toggle) Update(now int64) {
-	if !s.Input.Changed() || s.Input.Value() == nil {
-		return
+func (s *toggle) Update(now int64) int64 {
+	if s.Input.Changed() && s.Input.Value() != nil {
+		s.Output.Set(s.Input.Bool())
 	}
 
-	s.Output.Set(s.Input.Bool())
+	return -1
 }
