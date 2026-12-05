@@ -123,13 +123,13 @@ func (p *Property) Set(value any) bool {
 	return value != nil
 }
 
-// Indicates whether this property has changed during the current evaluation cycle.
+// Indicates whether this property has changed during the current step.
 func (p *Property) Changed() bool {
 	return p.value != p.originalValue
 }
 
 // Commit finalizes the property's value and clears the Changed flag. This method is called at the end of each
-// evaluation cycle.
+// step.
 func (p *Property) Commit() {
 	p.originalValue = p.value
 }

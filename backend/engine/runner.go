@@ -89,7 +89,7 @@ func (s *Runner) Run(ctx context.Context) error {
 			s.mu.Lock()
 
 			changes := map[string]any{}
-			s.runtime.Tick(now, changes, s.pending...)
+			s.runtime.Step(now, changes, s.pending...)
 			if len(changes) > 0 {
 				for callback := range s.subscriptions {
 					(*callback)(changes)

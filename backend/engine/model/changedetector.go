@@ -2,7 +2,7 @@ package model
 
 var changeDetectorDefinition = EntityDefinition{
 	Name:        "Change detector",
-	Description: "It outputs `true` for a tick whenever the input changes. This way a change of a value can be used as a trigger, like starting a timer.",
+	Description: "It outputs `true` for a step whenever the input changes. This way a change of a value can be used as a trigger, like starting a timer.",
 	Primary:     &changeDetectorOutput,
 	New:         func() Entity { return NewChangeDetector() },
 }
@@ -16,7 +16,7 @@ var changeDetectorInput = PropertyDefinition{
 
 var changeDetectorOutput = PropertyDefinition{
 	Name:        "Output",
-	Description: "Becomes `true` for one tick when `Input` changes, otherwise it's `false`.",
+	Description: "Becomes `true` for one step when `Input` changes, otherwise it's `false`.",
 	Kind:        PropertyKindOutput,
 	Type:        PropertyTypeBool,
 }

@@ -8,7 +8,7 @@ Entities:
         Input: !expr Pump.Value
         Notes: >
           This switch controls the pump manually, but also serves as indicator, because it switches off automatically
-          when the pump stops. When the Input is updated, Output will follow on the next tick.
+          when the pump stops. When the Input is updated, Output will follow on the next step.
 
   - Id: PumpTimer
     Duration: 120s
@@ -23,7 +23,7 @@ Entities:
     DeviceName: Kitchen Button
     Notes: >
       Each Zigbee2MqttDevice has an Action property which is `nil` by default, but when there's a device action like
-      'pressed' or 'long_pressed', the Action property will be set to that value for a tick.
+      'pressed' or 'long_pressed', the Action property will be set to that value for a step.
 
   - Id: Pump
     Type: Zigbee2MqttDevice

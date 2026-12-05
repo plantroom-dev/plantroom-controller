@@ -2,7 +2,7 @@ package model
 
 var buttonDefinition = EntityDefinition{
 	Name:        "Button",
-	Description: "Creates a button on the dashboard that the user can interact with. It outputs `true` for one tick to indicate a button press.",
+	Description: "Creates a button on the dashboard that the user can interact with. It outputs `true` for one step to indicate a button press.",
 	Primary:     &buttonPressed,
 	New:         func() Entity { return NewButton() },
 }
@@ -16,7 +16,7 @@ var buttonLabel = PropertyDefinition{
 
 var buttonPressed = PropertyDefinition{
 	Name:        "Pressed",
-	Description: "Becomes `true` for one tick after a button click, otherwise it's `false`.",
+	Description: "Becomes `true` for one step after a button click, otherwise it's `false`.",
 	Kind:        PropertyKindOutput,
 	Type:        PropertyTypeBool,
 }
@@ -45,7 +45,7 @@ func (b *button) GetProperties() []*Property {
 
 func (b *button) Update(now int64) {
 	// The pressed property will be set by external input, we have to set it back so the pressed property is true only
-	// for a tick.
+	// for a step.
 	if b.Pressed.Bool() {
 		b.Pressed.Set(false)
 	}

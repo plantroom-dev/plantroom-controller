@@ -110,7 +110,7 @@ func (r *Runtime) Bind(target *model.Property, expression *expr.Expression) {
 	r.dirtyBindings[binding] = struct{}{}
 }
 
-func (r *Runtime) Tick(now int64, changes map[string]any, writes ...Write) []RuntimeError {
+func (r *Runtime) Step(now int64, changes map[string]any, writes ...Write) []RuntimeError {
 	var errors []RuntimeError
 
 	// Apply external inputs
