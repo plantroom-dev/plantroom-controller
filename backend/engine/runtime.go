@@ -110,7 +110,7 @@ func (r *Runtime) Bind(target *model.Property, expression *expr.Expression) {
 	r.dirtyBindings[binding] = struct{}{}
 }
 
-func (r *Runtime) Step(now int64, changes map[string]any, writes ...Write) []RuntimeError {
+func (r *Runtime) Apply(changes map[string]any, writes ...Write) []RuntimeError {
 	var errors []RuntimeError
 
 	// Apply external inputs
@@ -142,6 +142,12 @@ func (r *Runtime) Step(now int64, changes map[string]any, writes ...Write) []Run
 			}
 		}
 	}
+
+	return errors
+}
+
+func (r *Runtime) Step(now int64, changes map[string]any) []RuntimeError {
+	var errors []RuntimeError
 
 	// We evaluate expressions repeatedly until they converge to a stable state.
 	// We want to make sure that longer paths (e.g. through Values) are not delayed compared to shorter paths,

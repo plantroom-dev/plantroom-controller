@@ -51,7 +51,11 @@ func TestPumpTrace(t *testing.T) {
 		{120_000, nil, values{false, false, false}},
 	}
 	for i, s := range steps {
-		r.Step(s.now, map[string]any{}, s.writes...)
+		if s.writes != nil {
+			r.Apply(map[string]any{}, s.writes...)
+		}
+
+		r.Step(s.now, map[string]any{})
 		got := values{button.Pressed.Bool(), timer.Active.Bool(), relay.Value.Bool()}
 		if got != s.want {
 			t.Fatalf("step %d: got %v, want %v", i, got, s.want)
@@ -94,7 +98,11 @@ func TestExpressionsSampleTogether(t *testing.T) {
 		{nil, values{false, false, false, false}},
 	}
 	for i, s := range steps {
-		r.Step(0, map[string]any{}, s.writes...)
+		if s.writes != nil {
+			r.Apply(map[string]any{}, s.writes...)
+		}
+
+		r.Step(0, map[string]any{})
 		got := values{source.Output.Bool(), mirror.Value.Bool(), detector.Input.Bool(), detector.Output.Bool()}
 		if got != s.want {
 			t.Fatalf("step %d: got %v, want %v", i, got, s.want)
@@ -169,6 +177,7 @@ func TestTransientChangesShouldNotSetChanged(t *testing.T) {
 	// Toggle is not equal to Value, so the ChangeDetector Input becomes false, then at the end of the second iteration
 	// it becomes true again. The change detector should not be aware of this transient state and it shouldn't be
 	// triggered.
-	r.Step(0, map[string]any{}, Write{Path: "Toggle.Output", Value: true})
+	r.Apply(map[string]any{}, Write{Path: "Toggle.Output", Value: true})
+	r.Step(0, map[string]any{})
 	assert.Equal(t, false, changeDetector.Output.Bool())
 }

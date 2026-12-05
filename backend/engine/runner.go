@@ -89,14 +89,17 @@ func (s *Runner) Run(ctx context.Context) error {
 			s.mu.Lock()
 
 			changes := map[string]any{}
-			s.runtime.Step(now, changes, s.pending...)
+			if len(s.pending) > 0 {
+				s.runtime.Apply(changes, s.pending...)
+				s.pending = s.pending[:0]
+			}
+
+			s.runtime.Step(now, changes)
 			if len(changes) > 0 {
 				for callback := range s.subscriptions {
 					(*callback)(changes)
 				}
 			}
-
-			s.pending = s.pending[:0]
 
 			s.mu.Unlock()
 		}
