@@ -4,43 +4,43 @@ import (
 	"fmt"
 	"regexp"
 
+	"plantroom-controller/engine/component"
 	"plantroom-controller/engine/expr"
-	"plantroom-controller/engine/model"
 	"plantroom-controller/engine/program"
 )
 
 var identifier = regexp.MustCompile(`^[a-zA-Z_][a-zA-Z0-9_]*$`)
 
 func Build(files []*program.File) (*Runtime, error) {
-	components := map[string]model.Component{}
+	components := map[string]component.Instance{}
 	for _, file := range files {
 		if len(file.Templates) > 0 {
 			return nil, fmt.Errorf("%s: templates not supported", file.Path)
 		}
 
-		for i, component := range file.Components {
-			if component.Id == "" {
+		for i, c := range file.Components {
+			if c.Id == "" {
 				return nil, fmt.Errorf("%s: Components[%d]: missing Id", file.Path, i)
 			}
 
-			if !identifier.MatchString(component.Id) {
-				return nil, fmt.Errorf("%s: Components[%d]: invalid Id %q", file.Path, i, component.Id)
+			if !identifier.MatchString(c.Id) {
+				return nil, fmt.Errorf("%s: Components[%d]: invalid Id %q", file.Path, i, c.Id)
 			}
 
-			if _, ok := components[component.Id]; ok {
-				return nil, fmt.Errorf("%s: duplicate Id %q", file.Path, component.Id)
+			if _, ok := components[c.Id]; ok {
+				return nil, fmt.Errorf("%s: duplicate Id %q", file.Path, c.Id)
 			}
 
-			if len(component.Children) > 0 {
-				return nil, fmt.Errorf("%s: %s: children not supported", file.Path, component.Id)
+			if len(c.Children) > 0 {
+				return nil, fmt.Errorf("%s: %s: children not supported", file.Path, c.Id)
 			}
 
-			definition, ok := model.ComponentTypes[component.Type]
+			definition, ok := component.Types[c.Type]
 			if !ok {
-				return nil, fmt.Errorf("%s: %s: unknown Type %q", file.Path, component.Id, component.Type)
+				return nil, fmt.Errorf("%s: %s: unknown Type %q", file.Path, c.Id, c.Type)
 			}
 
-			components[component.Id] = definition.New()
+			components[c.Id] = definition.New()
 		}
 	}
 
@@ -69,7 +69,7 @@ func (r *Runtime) configure(path string, value program.Value) error {
 		return fmt.Errorf("unknown property")
 	}
 
-	if prop.Schema.Kind == model.PropertyKindOutput {
+	if prop.Schema.Kind == component.PropertyKindOutput {
 		return fmt.Errorf("cannot configure an output")
 	}
 

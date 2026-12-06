@@ -3,8 +3,8 @@ package engine
 import (
 	"testing"
 
+	"plantroom-controller/engine/component"
 	"plantroom-controller/engine/expr"
-	"plantroom-controller/engine/model"
 
 	"github.com/stretchr/testify/assert"
 )
@@ -20,12 +20,12 @@ func parse(t *testing.T, source string) *expr.Expression {
 }
 
 func TestPumpTrace(t *testing.T) {
-	button := model.NewButton()
-	timer := model.NewTimer()
+	button := component.NewButton()
+	timer := component.NewTimer()
 	timer.Duration.Set(120_000)
-	relay := model.NewValue()
+	relay := component.NewValue()
 
-	r := NewRuntime(map[string]model.Component{
+	r := NewRuntime(map[string]component.Instance{
 		"Button": button,
 		"Timer":  timer,
 		"Relay":  relay,
@@ -64,11 +64,11 @@ func TestPumpTrace(t *testing.T) {
 }
 
 func TestExpressionsSampleTogether(t *testing.T) {
-	source := model.NewToggle()
-	mirror := model.NewValue()
-	detector := model.NewChangeDetector()
+	source := component.NewToggle()
+	mirror := component.NewValue()
+	detector := component.NewChangeDetector()
 
-	r := NewRuntime(map[string]model.Component{
+	r := NewRuntime(map[string]component.Instance{
 		"Source":   source,
 		"Mirror":   mirror,
 		"Detector": detector,
@@ -111,11 +111,11 @@ func TestExpressionsSampleTogether(t *testing.T) {
 }
 
 func TestExpressionChain(t *testing.T) {
-	a := model.NewValue()
-	b := model.NewValue()
-	c := model.NewValue()
+	a := component.NewValue()
+	b := component.NewValue()
+	c := component.NewValue()
 
-	r := NewRuntime(map[string]model.Component{
+	r := NewRuntime(map[string]component.Instance{
 		"A": a,
 		"B": b,
 		"C": c,
@@ -131,8 +131,8 @@ func TestExpressionChain(t *testing.T) {
 }
 
 func TestRecursiveExpression(t *testing.T) {
-	a := model.NewValue()
-	r := NewRuntime(map[string]model.Component{"A": a})
+	a := component.NewValue()
+	r := NewRuntime(map[string]component.Instance{"A": a})
 	r.Bind(&a.Value, parse(t, "A == null ? 1 : A"))
 
 	// Converging recursive expressions are evaluated without infinite loops.
@@ -142,8 +142,8 @@ func TestRecursiveExpression(t *testing.T) {
 }
 
 func TestDivergingExpressionIsDisabled(t *testing.T) {
-	a := model.NewValue()
-	r := NewRuntime(map[string]model.Component{"A": a})
+	a := component.NewValue()
+	r := NewRuntime(map[string]component.Instance{"A": a})
 	r.Bind(&a.Value, parse(t, "A == null ? 1 : A + 1"))
 
 	// The first step stops after 100 iterations and return a runtime error.
@@ -158,11 +158,11 @@ func TestDivergingExpressionIsDisabled(t *testing.T) {
 }
 
 func TestTransientChangesShouldNotSetChanged(t *testing.T) {
-	toggle := model.NewToggle()
-	value := model.NewValue()
-	changeDetector := model.NewChangeDetector()
+	toggle := component.NewToggle()
+	value := component.NewValue()
+	changeDetector := component.NewChangeDetector()
 
-	r := NewRuntime(map[string]model.Component{
+	r := NewRuntime(map[string]component.Instance{
 		"Toggle":         toggle,
 		"Value":          value,
 		"ChangeDetector": changeDetector,

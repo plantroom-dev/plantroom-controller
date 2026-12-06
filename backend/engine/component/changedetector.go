@@ -1,12 +1,12 @@
-package model
+package component
 
 import "math"
 
-var changeDetectorType = ComponentType{
+var changeDetectorType = Type{
 	Name:        "Change detector",
 	Description: "It outputs `true` for a step whenever the input changes. This way a change of a value can be used as a trigger, like starting a timer.",
 	Primary:     &changeDetectorOutput,
-	New:         func() Component { return NewChangeDetector() },
+	New:         func() Instance { return NewChangeDetector() },
 }
 
 var changeDetectorInput = PropertySchema{
@@ -30,14 +30,14 @@ func NewChangeDetector() *changeDetector {
 	}
 }
 
-var _ Component = (*changeDetector)(nil)
+var _ Instance = (*changeDetector)(nil)
 
 type changeDetector struct {
 	Input  Property
 	Output Property
 }
 
-func (cd *changeDetector) Type() *ComponentType {
+func (cd *changeDetector) Type() *Type {
 	return &changeDetectorType
 }
 

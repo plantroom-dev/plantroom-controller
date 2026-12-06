@@ -1,12 +1,12 @@
-package model
+package component
 
 import "math"
 
-var debounceType = ComponentType{
+var debounceType = Type{
 	Name:        "Debounce",
 	Description: "Filters out quick changes by updating `Output` only after `Input` stays unchanged for `Duration`.",
 	Primary:     &debounceOutput,
-	New:         func() Component { return NewDebounce() },
+	New:         func() Instance { return NewDebounce() },
 }
 
 var debounceInput = PropertySchema{
@@ -39,7 +39,7 @@ func NewDebounce() *debounce {
 	}
 }
 
-var _ Component = (*debounce)(nil)
+var _ Instance = (*debounce)(nil)
 
 type debounce struct {
 	input    Property
@@ -49,7 +49,7 @@ type debounce struct {
 	updateAt int64
 }
 
-func (d *debounce) Type() *ComponentType {
+func (d *debounce) Type() *Type {
 	return &debounceType
 }
 

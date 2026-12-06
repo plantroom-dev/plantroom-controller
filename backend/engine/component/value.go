@@ -1,12 +1,12 @@
-package model
+package component
 
 import "math"
 
-var valueType = ComponentType{
+var valueType = Type{
 	Name:        "Value",
 	Description: "A place for a fixed value or a calculation that other expressions can reference.",
 	Primary:     &valueValue,
-	New:         func() Component { return NewValue() },
+	New:         func() Instance { return NewValue() },
 }
 
 var valueValue = PropertySchema{
@@ -22,13 +22,13 @@ func NewValue() *value {
 	}
 }
 
-var _ Component = (*value)(nil)
+var _ Instance = (*value)(nil)
 
 type value struct {
 	Value Property
 }
 
-func (v *value) Type() *ComponentType {
+func (v *value) Type() *Type {
 	return &valueType
 }
 

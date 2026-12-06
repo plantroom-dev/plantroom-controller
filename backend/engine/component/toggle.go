@@ -1,12 +1,12 @@
-package model
+package component
 
 import "math"
 
-var toggleType = ComponentType{
+var toggleType = Type{
 	Name:        "Toggle",
 	Description: "A simple toggle that can be switched on and off.",
 	Primary:     &toggleOutput,
-	New:         func() Component { return NewToggle() },
+	New:         func() Instance { return NewToggle() },
 }
 
 var toggleLabel = PropertySchema{
@@ -38,7 +38,7 @@ func NewToggle() *toggle {
 	}
 }
 
-var _ Component = (*toggle)(nil)
+var _ Instance = (*toggle)(nil)
 
 type toggle struct {
 	Label  Property
@@ -46,7 +46,7 @@ type toggle struct {
 	Output Property
 }
 
-func (s *toggle) Type() *ComponentType {
+func (s *toggle) Type() *Type {
 	return &toggleType
 }
 

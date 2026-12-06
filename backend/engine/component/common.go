@@ -1,17 +1,17 @@
-package model
+package component
 
 import (
 	"math"
 )
 
-type ComponentType struct {
+type Type struct {
 	Name        string
 	Description string
 	Primary     *PropertySchema
-	New         func() Component
+	New         func() Instance
 }
 
-var ComponentTypes = map[string]ComponentType{
+var Types = map[string]Type{
 	buttonType.Name:         buttonType,
 	changeDetectorType.Name: changeDetectorType,
 	debounceType.Name:       debounceType,
@@ -134,8 +134,8 @@ func (p *Property) Commit() {
 	p.originalValue = p.value
 }
 
-type Component interface {
-	Type() *ComponentType
+type Instance interface {
+	Type() *Type
 	GetProperties() []*Property
 
 	// Updates the component state. It considers property values, their Changed flags and the advancement of time and

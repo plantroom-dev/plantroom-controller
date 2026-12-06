@@ -1,12 +1,12 @@
-package model
+package component
 
 import "math"
 
-var registerType = ComponentType{
+var registerType = Type{
 	Name:        "Register",
 	Description: "Stores a snapshot of `Input` when triggered by `Set` and holds it until the next trigger or reset.",
 	Primary:     &registerOutput,
-	New:         func() Component { return NewRegister() },
+	New:         func() Instance { return NewRegister() },
 }
 
 var registerSet = PropertySchema{
@@ -46,7 +46,7 @@ func NewRegister() *register {
 	}
 }
 
-var _ Component = (*register)(nil)
+var _ Instance = (*register)(nil)
 
 type register struct {
 	set    Property
@@ -55,7 +55,7 @@ type register struct {
 	output Property
 }
 
-func (m *register) Type() *ComponentType {
+func (m *register) Type() *Type {
 	return &registerType
 }
 

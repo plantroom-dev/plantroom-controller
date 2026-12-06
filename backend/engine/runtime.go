@@ -2,19 +2,19 @@ package engine
 
 import (
 	"math"
+	"plantroom-controller/engine/component"
 	"plantroom-controller/engine/expr"
-	"plantroom-controller/engine/model"
 )
 
 type ComponentSnapshot struct {
 	Id         string
-	Type       *model.ComponentType
+	Type       *component.Type
 	Properties []PropertySnapshot
 }
 
 type PropertySnapshot struct {
 	Path   string
-	Schema *model.PropertySchema
+	Schema *component.PropertySchema
 	Value  any
 }
 
@@ -25,41 +25,41 @@ type RuntimeError struct {
 
 // TODO: do we actually need this type?
 type binding struct {
-	target     *model.Property
+	target     *component.Property
 	expression *expr.Expression
 }
 
 type Runtime struct {
-	components map[string]model.Component
-	properties map[string]*model.Property
-	paths      map[*model.Property]string
+	components map[string]component.Instance
+	properties map[string]*component.Property
+	paths      map[*component.Property]string
 
-	bindings      map[*model.Property]*binding
-	dependents    map[*model.Property][]*binding
+	bindings      map[*component.Property]*binding
+	dependents    map[*component.Property][]*binding
 	dirtyBindings map[*binding]struct{}
 
 	// A temporary storage for expression evaluation. When we reevaluate the dirty expressions, we first store the
 	// results in this temporary storage and then we update all the properties at once. This way the evaluation is
 	// independent from order. We have this map here to avoid allocation in each step.
-	pending map[*model.Property]any
+	pending map[*component.Property]any
 
-	parents     map[*model.Property]model.Component
-	nextUpdates map[model.Component]int64
+	parents     map[*component.Property]component.Instance
+	nextUpdates map[component.Instance]int64
 }
 
-func NewRuntime(components map[string]model.Component) *Runtime {
+func NewRuntime(components map[string]component.Instance) *Runtime {
 	r := &Runtime{
 		components: components,
-		properties: map[string]*model.Property{},
-		paths:      map[*model.Property]string{},
+		properties: map[string]*component.Property{},
+		paths:      map[*component.Property]string{},
 
-		bindings:      map[*model.Property]*binding{},
-		dependents:    map[*model.Property][]*binding{},
+		bindings:      map[*component.Property]*binding{},
+		dependents:    map[*component.Property][]*binding{},
 		dirtyBindings: map[*binding]struct{}{},
-		pending:       map[*model.Property]any{},
+		pending:       map[*component.Property]any{},
 
-		parents:     map[*model.Property]model.Component{},
-		nextUpdates: map[model.Component]int64{},
+		parents:     map[*component.Property]component.Instance{},
+		nextUpdates: map[component.Instance]int64{},
 	}
 
 	for name, component := range components {
@@ -79,7 +79,7 @@ func NewRuntime(components map[string]model.Component) *Runtime {
 	return r
 }
 
-func (r *Runtime) Lookup(path string) (*model.Property, bool) {
+func (r *Runtime) Lookup(path string) (*component.Property, bool) {
 	p, ok := r.properties[path]
 	return p, ok
 }
@@ -102,7 +102,7 @@ func (r *Runtime) Component(id string) (ComponentSnapshot, bool) {
 	return componentToSanpshot(id, component), true
 }
 
-func (r *Runtime) Bind(target *model.Property, expression *expr.Expression) {
+func (r *Runtime) Bind(target *component.Property, expression *expr.Expression) {
 	binding := &binding{target: target, expression: expression}
 	for _, path := range expression.Dependencies() {
 		prop := r.properties[path]
@@ -124,7 +124,7 @@ func (r *Runtime) Apply(now int64, changes map[string]any, input map[string]any)
 			continue
 		}
 
-		if prop.Schema.Kind != model.PropertyKindOutput {
+		if prop.Schema.Kind != component.PropertyKindOutput {
 			errors = append(errors, RuntimeError{Message: "Cannot update input or config property: " + path})
 			continue
 		}
@@ -192,7 +192,7 @@ func (r *Runtime) Step(now int64, changes map[string]any) (int64, []RuntimeError
 	}
 
 	// Find due components
-	var dueComponents []model.Component
+	var dueComponents []component.Instance
 	for component, due := range r.nextUpdates {
 		if due <= now {
 			dueComponents = append(dueComponents, component)
@@ -200,22 +200,22 @@ func (r *Runtime) Step(now int64, changes map[string]any) (int64, []RuntimeError
 	}
 
 	// Update components.
-	for _, component := range dueComponents {
-		due := component.Update(now)
+	for _, c := range dueComponents {
+		due := c.Update(now)
 		if due != math.MaxInt64 {
-			r.nextUpdates[component] = due
+			r.nextUpdates[c] = due
 		} else {
-			delete(r.nextUpdates, component)
+			delete(r.nextUpdates, c)
 		}
 
-		for _, prop := range component.GetProperties() {
+		for _, prop := range c.GetProperties() {
 			if prop.Changed() {
 				// Expressions update inputs, components update outputs. We collect all of them to publish the changed
 				// values, but we only need to mark dependent expressions of output properties. Input properties were
 				// completely handled in the expression update phase.
 				prop.Commit()
 				changes[r.paths[prop]] = prop.Value()
-				if prop.Schema.Kind == model.PropertyKindOutput {
+				if prop.Schema.Kind == component.PropertyKindOutput {
 					for _, d := range r.dependents[prop] {
 						r.dirtyBindings[d] = struct{}{}
 					}
@@ -243,7 +243,7 @@ func (r *Runtime) resolve(name string) any {
 	return r.properties[name].Value()
 }
 
-func componentToSanpshot(id string, component model.Component) ComponentSnapshot {
+func componentToSanpshot(id string, component component.Instance) ComponentSnapshot {
 	properties := component.GetProperties()
 	propertySnapshots := make([]PropertySnapshot, 0, len(properties))
 

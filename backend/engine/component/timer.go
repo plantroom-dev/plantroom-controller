@@ -1,12 +1,12 @@
-package model
+package component
 
 import "math"
 
-var timerType = ComponentType{
+var timerType = Type{
 	Name:        "Timer",
 	Description: "A countdown timer that can be used to implement delays or timeouts.",
 	Primary:     &timerActive,
-	New:         func() Component { return NewTimer() },
+	New:         func() Instance { return NewTimer() },
 }
 
 var timerDuration = PropertySchema{
@@ -47,7 +47,7 @@ func NewTimer() *timer {
 	}
 }
 
-var _ Component = (*timer)(nil)
+var _ Instance = (*timer)(nil)
 
 type timer struct {
 	Duration Property
@@ -58,7 +58,7 @@ type timer struct {
 	completeAt int64
 }
 
-func (t *timer) Type() *ComponentType {
+func (t *timer) Type() *Type {
 	return &timerType
 }
 

@@ -1,12 +1,12 @@
-package model
+package component
 
 import "math"
 
-var buttonType = ComponentType{
+var buttonType = Type{
 	Name:        "Button",
 	Description: "Creates a button on the dashboard that the user can interact with. It outputs `true` for one step to indicate a button press.",
 	Primary:     &buttonPressed,
-	New:         func() Component { return NewButton() },
+	New:         func() Instance { return NewButton() },
 }
 
 var buttonLabel = PropertySchema{
@@ -30,14 +30,14 @@ func NewButton() *button {
 	}
 }
 
-var _ Component = (*button)(nil)
+var _ Instance = (*button)(nil)
 
 type button struct {
 	Label   Property
 	Pressed Property
 }
 
-func (b *button) Type() *ComponentType {
+func (b *button) Type() *Type {
 	return &buttonType
 }
 

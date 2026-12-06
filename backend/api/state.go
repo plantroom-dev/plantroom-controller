@@ -3,7 +3,7 @@ package api
 import (
 	"net/http"
 	"plantroom-controller/engine"
-	"plantroom-controller/engine/model"
+	"plantroom-controller/engine/component"
 )
 
 type stateResponse struct {
@@ -61,26 +61,26 @@ func componentSnapshotToInfo(components []engine.ComponentSnapshot) []componentI
 	return componentInfos
 }
 
-func propertyKindToString(k model.PropertyKind) string {
+func propertyKindToString(k component.PropertyKind) string {
 	switch k {
-	case model.PropertyKindOutput:
+	case component.PropertyKindOutput:
 		return "output"
-	case model.PropertyKindConfig:
+	case component.PropertyKindConfig:
 		return "config"
 	default:
 		return "input"
 	}
 }
 
-func propertyTypeToString(t model.PropertyType) string {
+func propertyTypeToString(t component.PropertyType) string {
 	switch t {
-	case model.PropertyTypeBool:
+	case component.PropertyTypeBool:
 		return "bool"
-	case model.PropertyTypeInt:
+	case component.PropertyTypeInt:
 		return "int"
-	case model.PropertyTypeReal:
+	case component.PropertyTypeReal:
 		return "real"
-	case model.PropertyTypeString:
+	case component.PropertyTypeString:
 		return "string"
 	default:
 		return "any"
