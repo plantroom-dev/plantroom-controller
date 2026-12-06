@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { eventsUrl, type EntityInfo, type Values } from "./api";
+import { eventsUrl, type ComponentInfo, type Values } from "./api";
 
 export type ConnectionStatus = "connecting" | "open" | "closed";
 
 type EventMessage =
-  | { type: "snapshot"; snapshot?: EntityInfo[] }
+  | { type: "snapshot"; snapshot?: ComponentInfo[] }
   | { type: "update"; changes?: Values };
 
 export interface LiveValues {
@@ -66,8 +66,8 @@ export function useLiveValues(): LiveValues {
         const message = JSON.parse(event.data) as EventMessage;
         if (message.type === "snapshot") {
           const snapshot: Values = {};
-          for (const entity of message.snapshot ?? []) {
-            for (const property of entity.properties) {
+          for (const component of message.snapshot ?? []) {
+            for (const property of component.properties) {
               snapshot[property.path] = property.value;
             }
           }

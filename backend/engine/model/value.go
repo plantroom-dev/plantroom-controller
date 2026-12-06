@@ -2,14 +2,14 @@ package model
 
 import "math"
 
-var valueDefinition = EntityDefinition{
+var valueType = ComponentType{
 	Name:        "Value",
 	Description: "A place for a fixed value or a calculation that other expressions can reference.",
 	Primary:     &valueValue,
-	New:         func() Entity { return NewValue() },
+	New:         func() Component { return NewValue() },
 }
 
-var valueValue = PropertyDefinition{
+var valueValue = PropertySchema{
 	Name:        "Value",
 	Description: "A fixed value or a calculation that other expressions can reuse.",
 	Kind:        PropertyKindInput,
@@ -18,18 +18,18 @@ var valueValue = PropertyDefinition{
 
 func NewValue() *value {
 	return &value{
-		Value: Property{Definition: &valueValue},
+		Value: Property{Schema: &valueValue},
 	}
 }
 
-var _ Entity = (*value)(nil)
+var _ Component = (*value)(nil)
 
 type value struct {
 	Value Property
 }
 
-func (v *value) Definition() *EntityDefinition {
-	return &valueDefinition
+func (v *value) Type() *ComponentType {
+	return &valueType
 }
 
 func (v *value) GetProperties() []*Property {

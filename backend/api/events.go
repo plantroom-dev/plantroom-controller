@@ -19,9 +19,9 @@ var upgrader = websocket.Upgrader{
 }
 
 type event struct {
-	Type     string         `json:"type"`
-	Snapshot []entityInfo   `json:"snapshot,omitempty"`
-	Changes  map[string]any `json:"changes,omitempty"`
+	Type     string          `json:"type"`
+	Snapshot []componentInfo `json:"snapshot,omitempty"`
+	Changes  map[string]any  `json:"changes,omitempty"`
 }
 
 func (s *Server) handleEvents(w http.ResponseWriter, r *http.Request) {
@@ -48,7 +48,7 @@ func (s *Server) handleEvents(w http.ResponseWriter, r *http.Request) {
 	})
 	defer unsubscribe()
 
-	if err := conn.WriteJSON(event{Type: "snapshot", Snapshot: entitySnapshotToInfo(snapshot)}); err != nil {
+	if err := conn.WriteJSON(event{Type: "snapshot", Snapshot: componentSnapshotToInfo(snapshot)}); err != nil {
 		return
 	}
 

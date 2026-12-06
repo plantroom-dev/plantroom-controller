@@ -2,28 +2,28 @@ package model
 
 import "math"
 
-var toggleDefinition = EntityDefinition{
+var toggleType = ComponentType{
 	Name:        "Toggle",
 	Description: "A simple toggle that can be switched on and off.",
 	Primary:     &toggleOutput,
-	New:         func() Entity { return NewToggle() },
+	New:         func() Component { return NewToggle() },
 }
 
-var toggleLabel = PropertyDefinition{
+var toggleLabel = PropertySchema{
 	Name:        "Label",
-	Description: "The label of the toggle on the dashboard. The id of the entity will be used if the label is not specified.",
+	Description: "The label of the toggle on the dashboard. The id of the component will be used if the label is not specified.",
 	Kind:        PropertyKindConfig,
 	Type:        PropertyTypeString,
 }
 
-var toggleInput = PropertyDefinition{
+var toggleInput = PropertySchema{
 	Name:        "Input",
 	Description: "Updates the state of the toggle when set to `true`.",
 	Kind:        PropertyKindInput,
 	Type:        PropertyTypeBool,
 }
 
-var toggleOutput = PropertyDefinition{
+var toggleOutput = PropertySchema{
 	Name:        "Output",
 	Description: "Becomes `true` the toggle is switched on, otherwise it's `false`.",
 	Kind:        PropertyKindOutput,
@@ -32,13 +32,13 @@ var toggleOutput = PropertyDefinition{
 
 func NewToggle() *toggle {
 	return &toggle{
-		Label:  Property{Definition: &toggleLabel},
-		Input:  Property{Definition: &toggleInput},
-		Output: Property{Definition: &toggleOutput, value: false},
+		Label:  Property{Schema: &toggleLabel},
+		Input:  Property{Schema: &toggleInput},
+		Output: Property{Schema: &toggleOutput, value: false},
 	}
 }
 
-var _ Entity = (*toggle)(nil)
+var _ Component = (*toggle)(nil)
 
 type toggle struct {
 	Label  Property
@@ -46,8 +46,8 @@ type toggle struct {
 	Output Property
 }
 
-func (s *toggle) Definition() *EntityDefinition {
-	return &toggleDefinition
+func (s *toggle) Type() *ComponentType {
+	return &toggleType
 }
 
 func (s *toggle) GetProperties() []*Property {

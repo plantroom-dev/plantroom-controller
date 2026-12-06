@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
 import { fetchDashboard, fetchState, pressButton, updateToggle, type Dashboard, type State } from "./api";
-import EntityCard from "./EntityCard";
+import ComponentCard from "./ComponentCard";
 import { useLiveValues } from "./useLiveValues";
 import "./app.css";
 
@@ -79,9 +79,9 @@ export default function App() {
       )}
 
       {state && (
-        <section className="entities">
-          {state.entities.map((entity) => (
-            <EntityCard key={entity.name} entity={entity} values={values} flashes={flashes} />
+        <section className="components">
+          {state.components.map((component) => (
+            <ComponentCard key={component.name} component={component} values={values} flashes={flashes} />
           ))}
         </section>
       )}

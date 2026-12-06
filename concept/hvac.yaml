@@ -1,4 +1,4 @@
-Entities:
+Components:
   - Id: HVAC
     Type: Card
     Children:

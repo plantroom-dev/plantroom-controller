@@ -7,10 +7,10 @@ import (
 )
 
 type stateResponse struct {
-	Entities []entityInfo `json:"entities"`
+	Components []componentInfo `json:"components"`
 }
 
-type entityInfo struct {
+type componentInfo struct {
 	Name        string         `json:"name"`
 	Type        string         `json:"type"`
 	Description string         `json:"description"`
@@ -26,39 +26,39 @@ type propertyInfo struct {
 }
 
 func (s *Server) handleState(w http.ResponseWriter, _ *http.Request) {
-	entities := s.runner.Snapshot()
-	writeJSON(w, http.StatusOK, stateResponse{Entities: entitySnapshotToInfo(entities)})
+	components := s.runner.Snapshot()
+	writeJSON(w, http.StatusOK, stateResponse{Components: componentSnapshotToInfo(components)})
 }
 
-func entitySnapshotToInfo(entities []engine.EntitySnapshot) []entityInfo {
-	entityInfos := make([]entityInfo, 0, len(entities))
-	for _, entity := range entities {
-		propertyInfos := make([]propertyInfo, 0, len(entity.Properties))
-		for _, property := range entity.Properties {
+func componentSnapshotToInfo(components []engine.ComponentSnapshot) []componentInfo {
+	componentInfos := make([]componentInfo, 0, len(components))
+	for _, component := range components {
+		propertyInfos := make([]propertyInfo, 0, len(component.Properties))
+		for _, property := range component.Properties {
 			propertyInfos = append(
 				propertyInfos,
 				propertyInfo{
 					Path:  property.Path,
-					Name:  property.Definition.Name,
-					Kind:  propertyKindToString(property.Definition.Kind),
-					Type:  propertyTypeToString(property.Definition.Type),
+					Name:  property.Schema.Name,
+					Kind:  propertyKindToString(property.Schema.Kind),
+					Type:  propertyTypeToString(property.Schema.Type),
 					Value: property.Value,
 				},
 			)
 		}
 
-		entityInfos = append(
-			entityInfos,
-			entityInfo{
-				Name:        entity.Id,
-				Type:        entity.Definition.Name,
-				Description: entity.Definition.Description,
+		componentInfos = append(
+			componentInfos,
+			componentInfo{
+				Name:        component.Id,
+				Type:        component.Type.Name,
+				Description: component.Type.Description,
 				Properties:  propertyInfos,
 			},
 		)
 	}
 
-	return entityInfos
+	return componentInfos
 }
 
 func propertyKindToString(k model.PropertyKind) string {

@@ -25,7 +25,7 @@ func TestPumpTrace(t *testing.T) {
 	timer.Duration.Set(120_000)
 	relay := model.NewValue()
 
-	r := NewRuntime(map[string]model.Entity{
+	r := NewRuntime(map[string]model.Component{
 		"Button": button,
 		"Timer":  timer,
 		"Relay":  relay,
@@ -68,7 +68,7 @@ func TestExpressionsSampleTogether(t *testing.T) {
 	mirror := model.NewValue()
 	detector := model.NewChangeDetector()
 
-	r := NewRuntime(map[string]model.Entity{
+	r := NewRuntime(map[string]model.Component{
 		"Source":   source,
 		"Mirror":   mirror,
 		"Detector": detector,
@@ -115,7 +115,7 @@ func TestExpressionChain(t *testing.T) {
 	b := model.NewValue()
 	c := model.NewValue()
 
-	r := NewRuntime(map[string]model.Entity{
+	r := NewRuntime(map[string]model.Component{
 		"A": a,
 		"B": b,
 		"C": c,
@@ -132,7 +132,7 @@ func TestExpressionChain(t *testing.T) {
 
 func TestRecursiveExpression(t *testing.T) {
 	a := model.NewValue()
-	r := NewRuntime(map[string]model.Entity{"A": a})
+	r := NewRuntime(map[string]model.Component{"A": a})
 	r.Bind(&a.Value, parse(t, "A == null ? 1 : A"))
 
 	// Converging recursive expressions are evaluated without infinite loops.
@@ -143,7 +143,7 @@ func TestRecursiveExpression(t *testing.T) {
 
 func TestDivergingExpressionIsDisabled(t *testing.T) {
 	a := model.NewValue()
-	r := NewRuntime(map[string]model.Entity{"A": a})
+	r := NewRuntime(map[string]model.Component{"A": a})
 	r.Bind(&a.Value, parse(t, "A == null ? 1 : A + 1"))
 
 	// The first step stops after 100 iterations and return a runtime error.
@@ -162,7 +162,7 @@ func TestTransientChangesShouldNotSetChanged(t *testing.T) {
 	value := model.NewValue()
 	changeDetector := model.NewChangeDetector()
 
-	r := NewRuntime(map[string]model.Entity{
+	r := NewRuntime(map[string]model.Component{
 		"Toggle":         toggle,
 		"Value":          value,
 		"ChangeDetector": changeDetector,
@@ -173,7 +173,7 @@ func TestTransientChangesShouldNotSetChanged(t *testing.T) {
 	r.Step(0, map[string]any{}) // We make sure everything is initialized and settled
 
 	// Transient changes during expression evaluation should not set the Changed flag, they should be invisible to
-	// entities. This setup needs to evaluate the expressions in two iterations. At the end of the first iteration,
+	// components. This setup needs to evaluate the expressions in two iterations. At the end of the first iteration,
 	// Toggle is not equal to Value, so the ChangeDetector Input becomes false, then at the end of the second iteration
 	// it becomes true again. The change detector should not be aware of this transient state and it shouldn't be
 	// triggered.

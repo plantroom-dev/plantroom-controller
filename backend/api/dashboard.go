@@ -25,12 +25,12 @@ type toggle struct {
 func (s *Server) handleDashboard(w http.ResponseWriter, _ *http.Request) {
 	buttons := []button{}
 	toggles := []toggle{}
-	for _, entity := range s.runner.Snapshot() {
-		switch entity.Definition.Name {
+	for _, component := range s.runner.Snapshot() {
+		switch component.Type.Name {
 		case "Button":
-			buttons = append(buttons, button{Id: entity.Id, Label: label(entity)})
+			buttons = append(buttons, button{Id: component.Id, Label: label(component)})
 		case "Toggle":
-			toggles = append(toggles, toggle{Id: entity.Id, Label: label(entity), State: toggleState(entity)})
+			toggles = append(toggles, toggle{Id: component.Id, Label: label(component), State: toggleState(component)})
 		}
 	}
 
@@ -40,18 +40,18 @@ func (s *Server) handleDashboard(w http.ResponseWriter, _ *http.Request) {
 func (s *Server) handlePressButton(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 
-	entity, ok := s.runner.Entity(id)
+	component, ok := s.runner.Component(id)
 	if !ok {
-		writeError(w, http.StatusNotFound, "unknown entity")
+		writeError(w, http.StatusNotFound, "unknown component")
 		return
 	}
 
-	if entity.Definition.Name != "Button" {
-		writeError(w, http.StatusBadRequest, "entity is not a button")
+	if component.Type.Name != "Button" {
+		writeError(w, http.StatusBadRequest, "component is not a button")
 		return
 	}
 
-	ok = s.runner.Submit(entity.Id+".Pressed", true)
+	ok = s.runner.Submit(component.Id+".Pressed", true)
 	if !ok {
 		writeError(w, http.StatusNotFound, "unknown property")
 		return
@@ -64,18 +64,18 @@ func (s *Server) handleUpdateToggle(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 	state := r.URL.Query().Get("state")
 
-	entity, ok := s.runner.Entity(id)
+	component, ok := s.runner.Component(id)
 	if !ok {
-		writeError(w, http.StatusNotFound, "unknown entity")
+		writeError(w, http.StatusNotFound, "unknown component")
 		return
 	}
 
-	if entity.Definition.Name != "Toggle" {
-		writeError(w, http.StatusBadRequest, "entity is not a toggle")
+	if component.Type.Name != "Toggle" {
+		writeError(w, http.StatusBadRequest, "component is not a toggle")
 		return
 	}
 
-	ok = s.runner.Submit(entity.Id+".Output", state == "true")
+	ok = s.runner.Submit(component.Id+".Output", state == "true")
 	if !ok {
 		writeError(w, http.StatusNotFound, "unknown property")
 		return
@@ -84,9 +84,9 @@ func (s *Server) handleUpdateToggle(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-func label(entity engine.EntitySnapshot) string {
-	for _, property := range entity.Properties {
-		if property.Definition.Name != "Label" {
+func label(component engine.ComponentSnapshot) string {
+	for _, property := range component.Properties {
+		if property.Schema.Name != "Label" {
 			continue
 		}
 
@@ -95,12 +95,12 @@ func label(entity engine.EntitySnapshot) string {
 		}
 	}
 
-	return entity.Id
+	return component.Id
 }
 
-func toggleState(entity engine.EntitySnapshot) bool {
-	for _, property := range entity.Properties {
-		if property.Definition.Name == "Output" {
+func toggleState(component engine.ComponentSnapshot) bool {
+	for _, property := range component.Properties {
+		if property.Schema.Name == "Output" {
 			if value, ok := property.Value.(bool); ok {
 				return value
 			}

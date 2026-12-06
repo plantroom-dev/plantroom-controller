@@ -34,21 +34,21 @@ func (r *Runner) Submit(path string, value any) bool {
 	return true
 }
 
-func (r *Runner) Snapshot() []EntitySnapshot {
+func (r *Runner) Snapshot() []ComponentSnapshot {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
 	return r.runtime.Snapshot()
 }
 
-func (r *Runner) Entity(id string) (EntitySnapshot, bool) {
+func (r *Runner) Component(id string) (ComponentSnapshot, bool) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
-	return r.runtime.Entity(id)
+	return r.runtime.Component(id)
 }
 
-func (r *Runner) Subscribe(callback func(map[string]any)) ([]EntitySnapshot, func()) {
+func (r *Runner) Subscribe(callback func(map[string]any)) ([]ComponentSnapshot, func()) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 

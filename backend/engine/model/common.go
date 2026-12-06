@@ -4,21 +4,21 @@ import (
 	"math"
 )
 
-type EntityDefinition struct {
+type ComponentType struct {
 	Name        string
 	Description string
-	Primary     *PropertyDefinition
-	New         func() Entity
+	Primary     *PropertySchema
+	New         func() Component
 }
 
-var EntityDefinitions = map[string]EntityDefinition{
-	buttonDefinition.Name:         buttonDefinition,
-	changeDetectorDefinition.Name: changeDetectorDefinition,
-	debounceDefinition.Name:       debounceDefinition,
-	registerDefinition.Name:       registerDefinition,
-	timerDefinition.Name:          timerDefinition,
-	valueDefinition.Name:          valueDefinition,
-	toggleDefinition.Name:         toggleDefinition,
+var ComponentTypes = map[string]ComponentType{
+	buttonType.Name:         buttonType,
+	changeDetectorType.Name: changeDetectorType,
+	debounceType.Name:       debounceType,
+	registerType.Name:       registerType,
+	timerType.Name:          timerType,
+	valueType.Name:          valueType,
+	toggleType.Name:         toggleType,
 }
 
 type PropertyType int
@@ -39,7 +39,7 @@ const (
 	PropertyKindConfig
 )
 
-type PropertyDefinition struct {
+type PropertySchema struct {
 	Kind        PropertyKind
 	Type        PropertyType
 	Name        string
@@ -47,10 +47,10 @@ type PropertyDefinition struct {
 }
 
 type Property struct {
-	Definition *PropertyDefinition
+	Schema *PropertySchema
 
 	// The value of the property before expression reevaluation starts. Properties might go through transient states
-	// during expression reevaluation and we don't want those transient states to trigger entities. We want all
+	// during expression reevaluation and we don't want those transient states to trigger components. We want all
 	// expressions to converge and only then check if a property has actually changed or not.
 	originalValue any
 
@@ -84,7 +84,7 @@ func (p *Property) Set(value any) bool {
 		return true
 	}
 
-	switch p.Definition.Type {
+	switch p.Schema.Type {
 	case PropertyTypeBool:
 		if _, ok := value.(bool); !ok {
 			value = nil
@@ -134,16 +134,16 @@ func (p *Property) Commit() {
 	p.originalValue = p.value
 }
 
-type Entity interface {
-	Definition() *EntityDefinition
+type Component interface {
+	Type() *ComponentType
 	GetProperties() []*Property
 
-	// Updates the entity state. It considers property values, their Changed flags and the advancement of time and
-	// returns the timestamp the entity will have to be updated again in the future. Any changed inputs will trigger
-	// an update immediately so the entity can reevalute its state.
+	// Updates the component state. It considers property values, their Changed flags and the advancement of time and
+	// returns the timestamp the component will have to be updated again in the future. Any changed inputs will trigger
+	// an update immediately so the component can reevalute its state.
 	//
-	// Returning `now` indicates that the entity needs to be updated immediately in a subsequent runtime step. This is
-	// useful for generating pulses. Returning `math.MaxInt64` indicates that the entity does not need to be
+	// Returning `now` indicates that the component needs to be updated immediately in a subsequent runtime step. This
+	// is useful for generating pulses. Returning `math.MaxInt64` indicates that the component does not need to be
 	// updated again unless an input property changes.
 	Update(now int64) int64
 }

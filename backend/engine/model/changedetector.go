@@ -2,21 +2,21 @@ package model
 
 import "math"
 
-var changeDetectorDefinition = EntityDefinition{
+var changeDetectorType = ComponentType{
 	Name:        "Change detector",
 	Description: "It outputs `true` for a step whenever the input changes. This way a change of a value can be used as a trigger, like starting a timer.",
 	Primary:     &changeDetectorOutput,
-	New:         func() Entity { return NewChangeDetector() },
+	New:         func() Component { return NewChangeDetector() },
 }
 
-var changeDetectorInput = PropertyDefinition{
+var changeDetectorInput = PropertySchema{
 	Name:        "Input",
 	Description: "The value to watch.",
 	Kind:        PropertyKindInput,
 	Type:        PropertyTypeAny,
 }
 
-var changeDetectorOutput = PropertyDefinition{
+var changeDetectorOutput = PropertySchema{
 	Name:        "Output",
 	Description: "Becomes `true` for one step when `Input` changes, otherwise it's `false`.",
 	Kind:        PropertyKindOutput,
@@ -25,20 +25,20 @@ var changeDetectorOutput = PropertyDefinition{
 
 func NewChangeDetector() *changeDetector {
 	return &changeDetector{
-		Input:  Property{Definition: &changeDetectorInput},
-		Output: Property{Definition: &changeDetectorOutput, value: false},
+		Input:  Property{Schema: &changeDetectorInput},
+		Output: Property{Schema: &changeDetectorOutput, value: false},
 	}
 }
 
-var _ Entity = (*changeDetector)(nil)
+var _ Component = (*changeDetector)(nil)
 
 type changeDetector struct {
 	Input  Property
 	Output Property
 }
 
-func (cd *changeDetector) Definition() *EntityDefinition {
-	return &changeDetectorDefinition
+func (cd *changeDetector) Type() *ComponentType {
+	return &changeDetectorType
 }
 
 func (cd *changeDetector) GetProperties() []*Property {

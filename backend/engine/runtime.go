@@ -6,16 +6,16 @@ import (
 	"plantroom-controller/engine/model"
 )
 
-type EntitySnapshot struct {
+type ComponentSnapshot struct {
 	Id         string
-	Definition *model.EntityDefinition
+	Type       *model.ComponentType
 	Properties []PropertySnapshot
 }
 
 type PropertySnapshot struct {
-	Path       string
-	Definition *model.PropertyDefinition
-	Value      any
+	Path   string
+	Schema *model.PropertySchema
+	Value  any
 }
 
 // Represents errors that occurs during runtime execution caused by the user-defined program.
@@ -30,7 +30,7 @@ type binding struct {
 }
 
 type Runtime struct {
-	entities   map[string]model.Entity
+	components map[string]model.Component
 	properties map[string]*model.Property
 	paths      map[*model.Property]string
 
@@ -43,13 +43,13 @@ type Runtime struct {
 	// independent from order. We have this map here to avoid allocation in each step.
 	pending map[*model.Property]any
 
-	parents     map[*model.Property]model.Entity
-	nextUpdates map[model.Entity]int64
+	parents     map[*model.Property]model.Component
+	nextUpdates map[model.Component]int64
 }
 
-func NewRuntime(entities map[string]model.Entity) *Runtime {
+func NewRuntime(components map[string]model.Component) *Runtime {
 	r := &Runtime{
-		entities:   entities,
+		components: components,
 		properties: map[string]*model.Property{},
 		paths:      map[*model.Property]string{},
 
@@ -58,19 +58,19 @@ func NewRuntime(entities map[string]model.Entity) *Runtime {
 		dirtyBindings: map[*binding]struct{}{},
 		pending:       map[*model.Property]any{},
 
-		parents:     map[*model.Property]model.Entity{},
-		nextUpdates: map[model.Entity]int64{},
+		parents:     map[*model.Property]model.Component{},
+		nextUpdates: map[model.Component]int64{},
 	}
 
-	for name, entity := range entities {
-		definition := entity.Definition()
-		for _, property := range entity.GetProperties() {
-			path := name + "." + property.Definition.Name
+	for name, component := range components {
+		definition := component.Type()
+		for _, property := range component.GetProperties() {
+			path := name + "." + property.Schema.Name
 			r.properties[path] = property
 			r.paths[property] = path
-			r.parents[property] = entity
+			r.parents[property] = component
 
-			if property.Definition == definition.Primary {
+			if property.Schema == definition.Primary {
 				r.properties[name] = property
 			}
 		}
@@ -84,22 +84,22 @@ func (r *Runtime) Lookup(path string) (*model.Property, bool) {
 	return p, ok
 }
 
-func (r *Runtime) Snapshot() []EntitySnapshot {
-	entitySnapshots := make([]EntitySnapshot, 0, len(r.entities))
-	for id, entity := range r.entities {
-		entitySnapshots = append(entitySnapshots, entityToSanpshot(id, entity))
+func (r *Runtime) Snapshot() []ComponentSnapshot {
+	componentSnapshots := make([]ComponentSnapshot, 0, len(r.components))
+	for id, component := range r.components {
+		componentSnapshots = append(componentSnapshots, componentToSanpshot(id, component))
 	}
 
-	return entitySnapshots
+	return componentSnapshots
 }
 
-func (r *Runtime) Entity(id string) (EntitySnapshot, bool) {
-	entity, ok := r.entities[id]
+func (r *Runtime) Component(id string) (ComponentSnapshot, bool) {
+	component, ok := r.components[id]
 	if !ok {
-		return EntitySnapshot{}, false
+		return ComponentSnapshot{}, false
 	}
 
-	return entityToSanpshot(id, entity), true
+	return componentToSanpshot(id, component), true
 }
 
 func (r *Runtime) Bind(target *model.Property, expression *expr.Expression) {
@@ -124,7 +124,7 @@ func (r *Runtime) Apply(now int64, changes map[string]any, input map[string]any)
 			continue
 		}
 
-		if prop.Definition.Kind != model.PropertyKindOutput {
+		if prop.Schema.Kind != model.PropertyKindOutput {
 			errors = append(errors, RuntimeError{Message: "Cannot update input or config property: " + path})
 			continue
 		}
@@ -135,8 +135,8 @@ func (r *Runtime) Apply(now int64, changes map[string]any, input map[string]any)
 		}
 
 		if prop.Changed() {
-			// We reset the Changed flag. Entities don't need it for output properties and this way the Changed flag
-			// will clearly identify if an output property was changed by the entity Update call.
+			// We reset the Changed flag. Components don't need it for output properties and this way the Changed flag
+			// will clearly identify if an output property was changed by the component Update call.
 			prop.Commit()
 			r.nextUpdates[r.parents[prop]] = now
 			changes[r.paths[prop]] = prop.Value()
@@ -191,31 +191,31 @@ func (r *Runtime) Step(now int64, changes map[string]any) (int64, []RuntimeError
 		}
 	}
 
-	// Find due entities
-	var dueEntities []model.Entity
-	for entity, due := range r.nextUpdates {
+	// Find due components
+	var dueComponents []model.Component
+	for component, due := range r.nextUpdates {
 		if due <= now {
-			dueEntities = append(dueEntities, entity)
+			dueComponents = append(dueComponents, component)
 		}
 	}
 
-	// Update entities.
-	for _, e := range dueEntities {
-		due := e.Update(now)
+	// Update components.
+	for _, component := range dueComponents {
+		due := component.Update(now)
 		if due != math.MaxInt64 {
-			r.nextUpdates[e] = due
+			r.nextUpdates[component] = due
 		} else {
-			delete(r.nextUpdates, e)
+			delete(r.nextUpdates, component)
 		}
 
-		for _, prop := range e.GetProperties() {
+		for _, prop := range component.GetProperties() {
 			if prop.Changed() {
-				// Expressions update inputs, entities update outputs. We collect all of them to publish the changed
+				// Expressions update inputs, components update outputs. We collect all of them to publish the changed
 				// values, but we only need to mark dependent expressions of output properties. Input properties were
 				// completely handled in the expression update phase.
 				prop.Commit()
 				changes[r.paths[prop]] = prop.Value()
-				if prop.Definition.Kind == model.PropertyKindOutput {
+				if prop.Schema.Kind == model.PropertyKindOutput {
 					for _, d := range r.dependents[prop] {
 						r.dirtyBindings[d] = struct{}{}
 					}
@@ -225,7 +225,7 @@ func (r *Runtime) Step(now int64, changes map[string]any) (int64, []RuntimeError
 	}
 
 	// Calculate next update. If there are dirty bindings, we return `now` to continue the update loop, otherwise we
-	// return the minimum timestamp of scheduled entities.
+	// return the minimum timestamp of scheduled components.
 	minDue := now
 	if len(r.dirtyBindings) == 0 {
 		minDue = math.MaxInt64
@@ -243,23 +243,23 @@ func (r *Runtime) resolve(name string) any {
 	return r.properties[name].Value()
 }
 
-func entityToSanpshot(id string, entity model.Entity) EntitySnapshot {
-	properties := entity.GetProperties()
+func componentToSanpshot(id string, component model.Component) ComponentSnapshot {
+	properties := component.GetProperties()
 	propertySnapshots := make([]PropertySnapshot, 0, len(properties))
 
 	for _, property := range properties {
 		propertySnapshots = append(
 			propertySnapshots,
 			PropertySnapshot{
-				Path:       id + "." + property.Definition.Name,
-				Definition: property.Definition,
-				Value:      property.Value()},
+				Path:   id + "." + property.Schema.Name,
+				Schema: property.Schema,
+				Value:  property.Value()},
 		)
 	}
 
-	return EntitySnapshot{
+	return ComponentSnapshot{
 		Id:         id,
-		Definition: entity.Definition(),
+		Type:       component.Type(),
 		Properties: propertySnapshots,
 	}
 }

@@ -2,21 +2,21 @@ package model
 
 import "math"
 
-var buttonDefinition = EntityDefinition{
+var buttonType = ComponentType{
 	Name:        "Button",
 	Description: "Creates a button on the dashboard that the user can interact with. It outputs `true` for one step to indicate a button press.",
 	Primary:     &buttonPressed,
-	New:         func() Entity { return NewButton() },
+	New:         func() Component { return NewButton() },
 }
 
-var buttonLabel = PropertyDefinition{
+var buttonLabel = PropertySchema{
 	Name:        "Label",
-	Description: "The label of the button on the dashboard. The id of the entity will be used if the label is not specified.",
+	Description: "The label of the button on the dashboard. The id of the component will be used if the label is not specified.",
 	Kind:        PropertyKindConfig,
 	Type:        PropertyTypeString,
 }
 
-var buttonPressed = PropertyDefinition{
+var buttonPressed = PropertySchema{
 	Name:        "Pressed",
 	Description: "Becomes `true` for one step after a button click, otherwise it's `false`.",
 	Kind:        PropertyKindOutput,
@@ -25,20 +25,20 @@ var buttonPressed = PropertyDefinition{
 
 func NewButton() *button {
 	return &button{
-		Label:   Property{Definition: &buttonLabel},
-		Pressed: Property{Definition: &buttonPressed, value: false},
+		Label:   Property{Schema: &buttonLabel},
+		Pressed: Property{Schema: &buttonPressed, value: false},
 	}
 }
 
-var _ Entity = (*button)(nil)
+var _ Component = (*button)(nil)
 
 type button struct {
 	Label   Property
 	Pressed Property
 }
 
-func (b *button) Definition() *EntityDefinition {
-	return &buttonDefinition
+func (b *button) Type() *ComponentType {
+	return &buttonType
 }
 
 func (b *button) GetProperties() []*Property {

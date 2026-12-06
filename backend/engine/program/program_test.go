@@ -21,18 +21,18 @@ func TestParse(t *testing.T) {
 			File{Notes: "Lorem ipsum"},
 		},
 		{
-			"BasicEntity",
-			`Entities:
+			"BasicComponent",
+			`Components:
 - Id: TestId
   Type: TestType`,
-			File{Entities: []Entity{{
+			File{Components: []Component{{
 				Id:   "TestId",
 				Type: "TestType"},
 			}},
 		},
 		{
-			"ComplexEntity",
-			`Entities:
+			"ComplexComponent",
+			`Components:
 - Id: TestId
   Type: TestType
   Expr: !expr Test
@@ -46,7 +46,7 @@ func TestParse(t *testing.T) {
   Children:
   - Id: ChildId
     Type: ChildType`,
-			File{Entities: []Entity{{
+			File{Components: []Component{{
 				Id:   "TestId",
 				Type: "TestType",
 				Fields: map[string]Value{
@@ -59,7 +59,7 @@ func TestParse(t *testing.T) {
 					"Array":   {Data: []any{1, 2}, Line: 10},
 					"Map":     {Data: map[string]any{"A": 1}, Line: 11},
 				},
-				Children: []Entity{{Id: "ChildId", Type: "ChildType"}},
+				Children: []Component{{Id: "ChildId", Type: "ChildType"}},
 			}}},
 		},
 		{
@@ -71,7 +71,7 @@ func TestParse(t *testing.T) {
     Type: TestType`,
 			File{Templates: []Template{{
 				Name:     "TestTemplate",
-				Children: []Entity{{Id: "TestId", Type: "TestType"}}},
+				Children: []Component{{Id: "TestId", Type: "TestType"}}},
 			}},
 		},
 	} {

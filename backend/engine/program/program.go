@@ -12,22 +12,22 @@ import (
 )
 
 type File struct {
-	Path      string
-	Notes     string
-	Templates []Template
-	Entities  []Entity
+	Path       string
+	Notes      string
+	Templates  []Template
+	Components []Component
 }
 
 type Template struct {
 	Name     string
-	Children []Entity
+	Children []Component
 }
 
-type Entity struct {
+type Component struct {
 	Id       string
 	Type     string
 	Notes    string
-	Children []Entity
+	Children []Component
 	Fields   map[string]Value
 }
 
@@ -85,63 +85,63 @@ func LoadDir(dir string) ([]*File, error) {
 }
 
 type rawFile struct {
-	Notes     string        `yaml:"Notes"`
-	Templates []rawTemplate `yaml:"Templates"`
-	Entities  []rawEntity   `yaml:"Entities"`
+	Notes      string         `yaml:"Notes"`
+	Templates  []rawTemplate  `yaml:"Templates"`
+	Components []rawComponent `yaml:"Components"`
 }
 
 type rawTemplate struct {
-	Name     string      `yaml:"Name"`
-	Children []rawEntity `yaml:"Children"`
+	Name     string         `yaml:"Name"`
+	Children []rawComponent `yaml:"Children"`
 }
 
-type rawEntity struct {
+type rawComponent struct {
 	Id       string               `yaml:"Id"`
 	Type     string               `yaml:"Type"`
 	Notes    string               `yaml:"Notes"`
-	Children []rawEntity          `yaml:"Children"`
+	Children []rawComponent       `yaml:"Children"`
 	Fields   map[string]yaml.Node `yaml:",inline"`
 }
 
 func (d rawFile) export(path string) (File, error) {
 	file := File{Path: path, Notes: d.Notes}
 	for i, t := range d.Templates {
-		children, err := exportEntities(t.Children, fmt.Sprintf("Templates[%d].Children", i))
+		children, err := exportComponents(t.Children, fmt.Sprintf("Templates[%d].Children", i))
 		if err != nil {
 			return File{}, err
 		}
 		file.Templates = append(file.Templates, Template{Name: t.Name, Children: children})
 	}
-	entities, err := exportEntities(d.Entities, "Entities")
+	components, err := exportComponents(d.Components, "Components")
 	if err != nil {
 		return File{}, err
 	}
-	file.Entities = entities
+	file.Components = components
 	return file, nil
 }
 
-func exportEntities(raws []rawEntity, where string) ([]Entity, error) {
+func exportComponents(raws []rawComponent, where string) ([]Component, error) {
 	if len(raws) == 0 {
 		// We're intentionally using nil instead of an empty slice to allow us to use reflect.DeepEqual in unit tests.
 		return nil, nil
 	}
 
-	entities := make([]Entity, 0, len(raws))
+	components := make([]Component, 0, len(raws))
 	for i, raw := range raws {
-		e, err := exportEntity(raw, fmt.Sprintf("%s[%d]", where, i))
+		e, err := exportComponent(raw, fmt.Sprintf("%s[%d]", where, i))
 		if err != nil {
 			return nil, err
 		}
-		entities = append(entities, e)
+		components = append(components, e)
 	}
-	return entities, nil
+	return components, nil
 }
 
-func exportEntity(raw rawEntity, path string) (Entity, error) {
-	e := Entity{Id: raw.Id, Type: raw.Type, Notes: raw.Notes}
-	children, err := exportEntities(raw.Children, path+".Children")
+func exportComponent(raw rawComponent, path string) (Component, error) {
+	e := Component{Id: raw.Id, Type: raw.Type, Notes: raw.Notes}
+	children, err := exportComponents(raw.Children, path+".Children")
 	if err != nil {
-		return Entity{}, err
+		return Component{}, err
 	}
 	e.Children = children
 
@@ -151,7 +151,7 @@ func exportEntity(raw rawEntity, path string) (Entity, error) {
 		for _, name := range slices.Sorted(maps.Keys(raw.Fields)) {
 			v, err := exportValue(raw.Fields[name])
 			if err != nil {
-				return Entity{}, fmt.Errorf("%s.%s: %w", path, name, err)
+				return Component{}, fmt.Errorf("%s.%s: %w", path, name, err)
 			}
 			e.Fields[name] = v
 		}

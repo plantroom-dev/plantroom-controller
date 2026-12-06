@@ -63,47 +63,47 @@ body {
   background: transparent;
 }
 
-.entities {
+.components {
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
 }
 
-.entity {
+.component {
   border: 1px solid #8884;
   border-radius: 0.25rem;
   padding: 0.5rem 0.75rem;
   min-width: 16rem;
 }
 
-.entity header {
+.component header {
   display: flex;
   align-items: baseline;
   gap: 0.5rem;
 }
 
-.entity h2 {
+.component h2 {
   font-size: 0.95rem;
   margin: 0;
 }
 
-.entity table {
+.component table {
   border-collapse: collapse;
   margin-top: 0.25rem;
 }
 
-.entity td {
+.component td {
   padding: 0.1rem 0.5rem 0.1rem 0;
   white-space: nowrap;
 }
 
-.entity td.kind,
-.entity td.type {
+.component td.kind,
+.component td.type {
   opacity: 0.6;
   font-size: 0.8rem;
 }
 
-.entity td.value-cell {
+.component td.value-cell {
   text-align: right;
 }
 

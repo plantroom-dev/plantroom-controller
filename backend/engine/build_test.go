@@ -15,47 +15,47 @@ func TestRejectBadConfig(t *testing.T) {
 		},
 		{
 			"ChildrenNotSupported",
-			"Entities: [{Id: x, Children: [{Id: y}]}]",
+			"Components: [{Id: x, Children: [{Id: y}]}]",
 			": x: children not supported",
 		},
 		{
 			"MissingId",
-			"Entities: [{Type: Timer}]",
-			": Entities[0]: missing Id",
+			"Components: [{Type: Timer}]",
+			": Components[0]: missing Id",
 		},
 		{
 			"DuplicateId",
-			"Entities: [{Id: x, Type: Value}, {Id: x, Type: Timer}]",
+			"Components: [{Id: x, Type: Value}, {Id: x, Type: Timer}]",
 			": duplicate Id \"x\"",
 		},
 		{
 			"UnknownType",
-			"Entities: [{Id: x, Type: Missing}]",
+			"Components: [{Id: x, Type: Missing}]",
 			": x: unknown Type \"Missing\"",
 		},
 		{
 			"UnknownProperty",
-			"Entities: [{Id: x, Type: Timer, Typo: 1}]",
+			"Components: [{Id: x, Type: Timer, Typo: 1}]",
 			":1: x.Typo: unknown property",
 		},
 		{
 			"CantConfigureOutput",
-			"Entities: [{Id: x, Type: Timer, Active: true}]",
+			"Components: [{Id: x, Type: Timer, Active: true}]",
 			":1: x.Active: cannot configure an output",
 		},
 		{
 			"InvalidValue",
-			"Entities: [{Id: x, Type: Timer, Duration: 120s}]",
+			"Components: [{Id: x, Type: Timer, Duration: 120s}]",
 			":1: x.Duration: invalid value",
 		},
 		{
 			"InvalidExpression",
-			"Entities: [{Id: x, Type: Value, Value: !expr 'x.'}]",
+			"Components: [{Id: x, Type: Value, Value: !expr 'x.'}]",
 			":1: x.Value: byte 2: expected name after '.'",
 		},
 		{
 			"InvalidReference",
-			"Entities: [{Id: x, Type: Value, Value: !expr 'false && missing.Value'}]",
+			"Components: [{Id: x, Type: Value, Value: !expr 'false && missing.Value'}]",
 			":1: x.Value: unknown reference \"missing.Value\"",
 		},
 	} {

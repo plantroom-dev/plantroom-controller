@@ -2,28 +2,28 @@ package model
 
 import "math"
 
-var debounceDefinition = EntityDefinition{
+var debounceType = ComponentType{
 	Name:        "Debounce",
 	Description: "Filters out quick changes by updating `Output` only after `Input` stays unchanged for `Duration`.",
 	Primary:     &debounceOutput,
-	New:         func() Entity { return NewDebounce() },
+	New:         func() Component { return NewDebounce() },
 }
 
-var debounceInput = PropertyDefinition{
+var debounceInput = PropertySchema{
 	Name:        "Input",
 	Description: "The value to monitor. Each change restarts the wait.",
 	Kind:        PropertyKindInput,
 	Type:        PropertyTypeAny,
 }
 
-var debounceDuration = PropertyDefinition{
+var debounceDuration = PropertySchema{
 	Name:        "Duration",
 	Description: "How long `Input` must stay unchanged in milliseconds. A new duration takes effect the next time `Input` changes.",
 	Kind:        PropertyKindInput,
 	Type:        PropertyTypeInt,
 }
 
-var debounceOutput = PropertyDefinition{
+var debounceOutput = PropertySchema{
 	Name:        "Output",
 	Description: "The last value that stayed unchanged for the full wait.",
 	Kind:        PropertyKindOutput,
@@ -32,14 +32,14 @@ var debounceOutput = PropertyDefinition{
 
 func NewDebounce() *debounce {
 	return &debounce{
-		input:    Property{Definition: &debounceInput},
-		duration: Property{Definition: &debounceDuration},
-		output:   Property{Definition: &debounceOutput},
+		input:    Property{Schema: &debounceInput},
+		duration: Property{Schema: &debounceDuration},
+		output:   Property{Schema: &debounceOutput},
 		updateAt: math.MaxInt64,
 	}
 }
 
-var _ Entity = (*debounce)(nil)
+var _ Component = (*debounce)(nil)
 
 type debounce struct {
 	input    Property
@@ -49,8 +49,8 @@ type debounce struct {
 	updateAt int64
 }
 
-func (d *debounce) Definition() *EntityDefinition {
-	return &debounceDefinition
+func (d *debounce) Type() *ComponentType {
+	return &debounceType
 }
 
 func (d *debounce) GetProperties() []*Property {

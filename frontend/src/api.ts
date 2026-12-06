@@ -12,7 +12,7 @@ export interface PropertyInfo {
   value: JsonValue;
 }
 
-export interface EntityInfo {
+export interface ComponentInfo {
   name: string;
   type: string;
   description: string;
@@ -20,7 +20,7 @@ export interface EntityInfo {
 }
 
 export interface State {
-  entities: EntityInfo[];
+  components: ComponentInfo[];
 }
 
 export interface DashboardButton {

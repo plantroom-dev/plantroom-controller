@@ -1,7 +1,7 @@
 Notes: >
-  This file demonstrates how templates work. Templates are not entities, their children cannot be referenced like the
-  children of other entities, but templates can reference other entities. Instances of the templates will dynamically
-  create their own children entities during runtime, so the running system can be inspected and analyzed.
+  This file demonstrates how templates work. Templates are not components, their children cannot be referenced like the
+  children of other components, but templates can reference other components. Instances of the templates will dynamically
+  create their own children components during runtime, so the running system can be inspected and analyzed.
 
 Templates:
   - Name: Zone
@@ -44,7 +44,7 @@ Templates:
         Hysteresis: 0.2
         Invert: !expr CoolingMode
 
-Entities:
+Components:
   - Id: Bathroom
     Type: Instance
     Template: Zone

@@ -1,4 +1,4 @@
-Entities:
+Components:
   - Id: PumpPanel
     Type: DashboardPanel
     Children:

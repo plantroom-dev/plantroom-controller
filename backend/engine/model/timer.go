@@ -2,35 +2,35 @@ package model
 
 import "math"
 
-var timerDefinition = EntityDefinition{
+var timerType = ComponentType{
 	Name:        "Timer",
 	Description: "A countdown timer that can be used to implement delays or timeouts.",
 	Primary:     &timerActive,
-	New:         func() Entity { return NewTimer() },
+	New:         func() Component { return NewTimer() },
 }
 
-var timerDuration = PropertyDefinition{
+var timerDuration = PropertySchema{
 	Name:        "Duration",
 	Description: "Countdown duration in milliseconds. Read when the timer starts or restarts.",
 	Kind:        PropertyKindInput,
 	Type:        PropertyTypeInt,
 }
 
-var timerStart = PropertyDefinition{
+var timerStart = PropertySchema{
 	Name:        "Start",
 	Description: "Starts the timer when when it changes to `true`. If `Restartable` is set, repeated start signals will restart the timer, otherwise they are ignored until the countdown is completed.",
 	Kind:        PropertyKindInput,
 	Type:        PropertyTypeBool,
 }
 
-var timerReset = PropertyDefinition{
+var timerReset = PropertySchema{
 	Name:        "Reset",
 	Description: "Stops the timer and keeps it from starting while true.",
 	Kind:        PropertyKindInput,
 	Type:        PropertyTypeBool,
 }
 
-var timerActive = PropertyDefinition{
+var timerActive = PropertySchema{
 	Name:        "Active",
 	Description: "It's `true` while the timer is running, otherwise it's `false`.",
 	Kind:        PropertyKindOutput,
@@ -39,15 +39,15 @@ var timerActive = PropertyDefinition{
 
 func NewTimer() *timer {
 	return &timer{
-		Duration:   Property{Definition: &timerDuration},
-		Start:      Property{Definition: &timerStart},
-		Reset:      Property{Definition: &timerReset},
-		Active:     Property{Definition: &timerActive, value: false},
+		Duration:   Property{Schema: &timerDuration},
+		Start:      Property{Schema: &timerStart},
+		Reset:      Property{Schema: &timerReset},
+		Active:     Property{Schema: &timerActive, value: false},
 		completeAt: math.MaxInt64,
 	}
 }
 
-var _ Entity = (*timer)(nil)
+var _ Component = (*timer)(nil)
 
 type timer struct {
 	Duration Property
@@ -58,8 +58,8 @@ type timer struct {
 	completeAt int64
 }
 
-func (t *timer) Definition() *EntityDefinition {
-	return &timerDefinition
+func (t *timer) Type() *ComponentType {
+	return &timerType
 }
 
 func (t *timer) GetProperties() []*Property {

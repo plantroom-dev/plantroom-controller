@@ -1,4 +1,4 @@
-import type { EntityInfo, JsonValue, Values } from "./api";
+import type { ComponentInfo, JsonValue, Values } from "./api";
 
 function format(value: JsonValue | undefined): string {
   if (value === undefined) {
@@ -30,24 +30,24 @@ function Value({ path, value, flashes }: ValueProps) {
   );
 }
 
-interface EntityCardProps {
-  entity: EntityInfo;
+interface ComponentCardProps {
+  component: ComponentInfo;
   values: Values;
   flashes: Record<string, number>;
 }
 
-export default function EntityCard({ entity, values, flashes }: EntityCardProps) {
+export default function ComponentCard({ component: component, values, flashes }: ComponentCardProps) {
   const live = (path: string, fallback: JsonValue) => (path in values ? values[path] : fallback);
 
   return (
-    <section className="entity">
+    <section className="component">
       <header>
-        <h2>{entity.name}</h2>
-        <span className="type">{entity.type}</span>
+        <h2>{component.name}</h2>
+        <span className="type">{component.type}</span>
       </header>
       <table>
         <tbody>
-          {entity.properties.map((property) => (
+          {component.properties.map((property) => (
             <tr key={property.path}>
               <td className="name">{property.name}</td>
               <td className="kind">{property.kind}</td>
