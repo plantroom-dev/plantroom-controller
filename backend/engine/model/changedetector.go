@@ -48,9 +48,9 @@ func (cd *changeDetector) GetProperties() []*Property {
 func (cd *changeDetector) Update(now int64) int64 {
 	if cd.Input.Changed() {
 		cd.Output.Set(true)
-	} else if cd.Output.Bool() == true {
-		cd.Output.Set(false)
+		return now
 	}
 
+	cd.Output.Set(false)
 	return math.MaxInt64
 }
