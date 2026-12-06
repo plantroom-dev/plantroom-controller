@@ -42,6 +42,9 @@ type Runtime struct {
 	// results in this temporary storage and then we update all the properties at once. This way the evaluation is
 	// independent from order. We have this map here to avoid allocation in each step.
 	pending map[*model.Property]any
+
+	parents     map[*model.Property]model.Entity
+	nextUpdates map[model.Entity]int64
 }
 
 func NewRuntime(entities map[string]model.Entity) *Runtime {
@@ -54,6 +57,9 @@ func NewRuntime(entities map[string]model.Entity) *Runtime {
 		dependents:    map[*model.Property][]*binding{},
 		dirtyBindings: map[*binding]struct{}{},
 		pending:       map[*model.Property]any{},
+
+		parents:     map[*model.Property]model.Entity{},
+		nextUpdates: map[model.Entity]int64{},
 	}
 
 	for name, entity := range entities {
@@ -62,6 +68,7 @@ func NewRuntime(entities map[string]model.Entity) *Runtime {
 			path := name + "." + property.Definition.Name
 			r.properties[path] = property
 			r.paths[property] = path
+			r.parents[property] = entity
 
 			if property.Definition == definition.Primary {
 				r.properties[name] = property
@@ -106,7 +113,7 @@ func (r *Runtime) Bind(target *model.Property, expression *expr.Expression) {
 	r.dirtyBindings[binding] = struct{}{}
 }
 
-func (r *Runtime) Apply(changes map[string]any, input map[string]any) []RuntimeError {
+func (r *Runtime) Apply(now int64, changes map[string]any, input map[string]any) []RuntimeError {
 	var errors []RuntimeError
 
 	// Apply external inputs
@@ -125,13 +132,13 @@ func (r *Runtime) Apply(changes map[string]any, input map[string]any) []RuntimeE
 		ok = prop.Set(value)
 		if !ok {
 			errors = append(errors, RuntimeError{Message: "Failed to update property: " + path})
-			continue
 		}
 
 		if prop.Changed() {
 			// We reset the Changed flag. Entities don't need it for output properties and this way the Changed flag
 			// will clearly identify if an output property was changed by the entity Update call.
 			prop.Commit()
+			r.nextUpdates[r.parents[prop]] = now
 			changes[r.paths[prop]] = prop.Value()
 			for _, d := range r.dependents[prop] {
 				r.dirtyBindings[d] = struct{}{}
@@ -169,7 +176,6 @@ func (r *Runtime) Step(now int64, changes map[string]any) (int64, []RuntimeError
 			ok := prop.Set(value)
 			if !ok {
 				errors = append(errors, RuntimeError{Message: "Failed to update property: " + r.paths[prop]})
-				continue
 			}
 
 			// We're not relying on prop.Changed for change detection, because a recursive expression flips the Changed
@@ -177,6 +183,7 @@ func (r *Runtime) Step(now int64, changes map[string]any) (int64, []RuntimeError
 			// additional iterations, otherwise we would keep iterating over the same expression again and again even
 			// if the value no longer changes.
 			if prop.Value() != oldValue {
+				r.nextUpdates[r.parents[prop]] = now
 				for _, d := range r.dependents[prop] {
 					r.dirtyBindings[d] = struct{}{}
 				}
@@ -184,12 +191,21 @@ func (r *Runtime) Step(now int64, changes map[string]any) (int64, []RuntimeError
 		}
 	}
 
+	// Find due entities
+	var dueEntities []model.Entity
+	for entity, due := range r.nextUpdates {
+		if due <= now {
+			dueEntities = append(dueEntities, entity)
+		}
+	}
+
 	// Update entities.
-	var minDue int64 = math.MaxInt64
-	for _, e := range r.entities {
+	for _, e := range dueEntities {
 		due := e.Update(now)
-		if due < minDue {
-			minDue = due
+		if due != math.MaxInt64 {
+			r.nextUpdates[e] = due
+		} else {
+			delete(r.nextUpdates, e)
 		}
 
 		for _, prop := range e.GetProperties() {
@@ -199,12 +215,23 @@ func (r *Runtime) Step(now int64, changes map[string]any) (int64, []RuntimeError
 				// completely handled in the expression update phase.
 				prop.Commit()
 				changes[r.paths[prop]] = prop.Value()
-				minDue = now
 				if prop.Definition.Kind == model.PropertyKindOutput {
 					for _, d := range r.dependents[prop] {
 						r.dirtyBindings[d] = struct{}{}
 					}
 				}
+			}
+		}
+	}
+
+	// Calculate next update. If there are dirty bindings, we return `now` to continue the update loop, otherwise we
+	// return the minimum timestamp of scheduled entities.
+	minDue := now
+	if len(r.dirtyBindings) == 0 {
+		minDue = math.MaxInt64
+		for _, due := range r.nextUpdates {
+			if due < minDue {
+				minDue = due
 			}
 		}
 	}

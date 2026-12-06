@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log"
+	"math"
 	"sync"
 	"time"
 )
@@ -99,6 +100,12 @@ func (r *Runner) Run(ctx context.Context) error {
 
 		due = r.update(due, now, input)
 		r.mu.Unlock()
+
+		if due == math.MaxInt64 {
+			log.Printf("Update complete. No update scheduled, waiting for input...\n")
+		} else {
+			log.Printf("Update complete. Next update in %d ms", due-now)
+		}
 	}
 }
 
@@ -109,7 +116,7 @@ func (r *Runner) update(due, now int64, input map[string]any) int64 {
 	}
 
 	if input != nil {
-		errors := r.runtime.Apply(changes, input)
+		errors := r.runtime.Apply(now, changes, input)
 		for _, e := range errors {
 			log.Printf("Runtime error: %v\n", e)
 		}
