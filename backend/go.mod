@@ -1,6 +1,6 @@
 module plantroom-controller
 
-go 1.26.1
+go 1.27.4
 
 require (
 	github.com/gorilla/websocket v1.5.3
