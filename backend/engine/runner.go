@@ -25,12 +25,14 @@ func NewRunner(r *Runtime) *Runner {
 	}
 }
 
-func (r *Runner) Submit(path string, value any) bool {
-	if r.runtime.properties[path] == nil {
-		return false
+func (r *Runner) Submit(values map[string]any) bool {
+	for path := range values {
+		if r.runtime.properties[path] == nil {
+			return false
+		}
 	}
 
-	r.inputs <- map[string]any{path: value}
+	r.inputs <- values
 	return true
 }
 
@@ -116,6 +118,10 @@ func (r *Runner) update(due, now int64, input map[string]any) int64 {
 	}
 
 	if input != nil {
+		for path, value := range input {
+			log.Printf("Input: %s = %v\n", path, value)
+		}
+
 		errors := r.runtime.Apply(now, changes, input)
 		for _, e := range errors {
 			log.Printf("Runtime error: %v\n", e)

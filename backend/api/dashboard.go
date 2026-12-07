@@ -51,7 +51,7 @@ func (s *Server) handlePressButton(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	ok = s.runner.Submit(component.Id+".Pressed", true)
+	ok = s.runner.Submit(map[string]any{component.Id + ".Pressed": true})
 	if !ok {
 		writeError(w, http.StatusNotFound, "unknown property")
 		return
@@ -75,7 +75,7 @@ func (s *Server) handleUpdateToggle(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	ok = s.runner.Submit(component.Id+".Output", state == "true")
+	ok = s.runner.Submit(map[string]any{component.Id + ".Output": state == "true"})
 	if !ok {
 		writeError(w, http.StatusNotFound, "unknown property")
 		return

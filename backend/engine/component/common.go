@@ -11,14 +11,15 @@ type Type struct {
 	New         func() Instance
 }
 
-var Types = map[string]Type{
-	buttonType.Name:         buttonType,
-	changeDetectorType.Name: changeDetectorType,
-	debounceType.Name:       debounceType,
-	registerType.Name:       registerType,
-	timerType.Name:          timerType,
-	valueType.Name:          valueType,
-	toggleType.Name:         toggleType,
+var Types = map[string]*Type{
+	buttonType.Name:         &buttonType,
+	changeDetectorType.Name: &changeDetectorType,
+	debounceType.Name:       &debounceType,
+	registerType.Name:       &registerType,
+	timerType.Name:          &timerType,
+	valueType.Name:          &valueType,
+	toggleType.Name:         &toggleType,
+	MqttConnectionType.Name: MqttConnectionType,
 }
 
 type PropertyType int

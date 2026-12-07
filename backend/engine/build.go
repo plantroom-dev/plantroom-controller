@@ -35,12 +35,12 @@ func Build(files []*program.File) (*Runtime, error) {
 				return nil, fmt.Errorf("%s: %s: children not supported", file.Path, c.Id)
 			}
 
-			definition, ok := component.Types[c.Type]
+			componentType, ok := component.Types[c.Type]
 			if !ok {
 				return nil, fmt.Errorf("%s: %s: unknown Type %q", file.Path, c.Id, c.Type)
 			}
 
-			components[c.Id] = definition.New()
+			components[c.Id] = componentType.New()
 		}
 	}
 

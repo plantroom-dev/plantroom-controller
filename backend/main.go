@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"plantroom-controller/api"
+	"plantroom-controller/driver/mqtt"
 	"plantroom-controller/engine"
 	"plantroom-controller/engine/program"
 )
@@ -44,6 +45,7 @@ func main() {
 		}
 	}()
 
+	mqtt.Start(context.Background(), runner)
 	server := &http.Server{
 		Addr:              *addr,
 		Handler:           api.NewHandler(runner, *uiDir),
