@@ -2,39 +2,41 @@ package component
 
 import "math"
 
-var debounceType = Type{
-	Name:        "Debounce",
-	Description: "Filters out quick changes by updating `Output` only after `Input` stays unchanged for `Duration`.",
-	Primary:     &debounceOutput,
-	New:         func() Instance { return NewDebounce() },
-}
+var (
+	DebounceType = &Type{
+		Name:        "Debounce",
+		Description: "Filters out quick changes by updating `Output` only after `Input` stays unchanged for `Duration`.",
+		Primary:     DebounceOutput,
+		New:         func() Instance { return NewDebounce() },
+	}
 
-var debounceInput = PropertySchema{
-	Name:        "Input",
-	Description: "The value to monitor. Each change restarts the wait.",
-	Kind:        PropertyKindInput,
-	Type:        PropertyTypeAny,
-}
+	DebounceInput = &PropertySchema{
+		Name:        "Input",
+		Description: "The value to monitor. Each change restarts the wait.",
+		Kind:        PropertyKindInput,
+		Type:        PropertyTypeAny,
+	}
 
-var debounceDuration = PropertySchema{
-	Name:        "Duration",
-	Description: "How long `Input` must stay unchanged in milliseconds. A new duration takes effect the next time `Input` changes.",
-	Kind:        PropertyKindInput,
-	Type:        PropertyTypeInt,
-}
+	DebounceDuration = &PropertySchema{
+		Name:        "Duration",
+		Description: "How long `Input` must stay unchanged in milliseconds. A new duration takes effect the next time `Input` changes.",
+		Kind:        PropertyKindInput,
+		Type:        PropertyTypeInt,
+	}
 
-var debounceOutput = PropertySchema{
-	Name:        "Output",
-	Description: "The last value that stayed unchanged for the full wait.",
-	Kind:        PropertyKindOutput,
-	Type:        PropertyTypeAny,
-}
+	DebounceOutput = &PropertySchema{
+		Name:        "Output",
+		Description: "The last value that stayed unchanged for the full wait.",
+		Kind:        PropertyKindOutput,
+		Type:        PropertyTypeAny,
+	}
+)
 
 func NewDebounce() *debounce {
 	return &debounce{
-		input:    Property{Schema: &debounceInput},
-		duration: Property{Schema: &debounceDuration},
-		output:   Property{Schema: &debounceOutput},
+		input:    Property{Schema: DebounceInput},
+		duration: Property{Schema: DebounceDuration},
+		output:   Property{Schema: DebounceOutput},
 		updateAt: math.MaxInt64,
 	}
 }
@@ -50,10 +52,10 @@ type debounce struct {
 }
 
 func (d *debounce) Type() *Type {
-	return &debounceType
+	return DebounceType
 }
 
-func (d *debounce) GetProperties() []*Property {
+func (d *debounce) Properties() []*Property {
 	return []*Property{&d.input, &d.duration, &d.output}
 }
 

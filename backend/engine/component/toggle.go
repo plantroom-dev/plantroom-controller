@@ -2,39 +2,41 @@ package component
 
 import "math"
 
-var toggleType = Type{
-	Name:        "Toggle",
-	Description: "A simple toggle that can be switched on and off.",
-	Primary:     &toggleOutput,
-	New:         func() Instance { return NewToggle() },
-}
+var (
+	ToggleType = &Type{
+		Name:        "Toggle",
+		Description: "A simple toggle that can be switched on and off.",
+		Primary:     ToggleOutput,
+		New:         func() Instance { return NewToggle() },
+	}
 
-var toggleLabel = PropertySchema{
-	Name:        "Label",
-	Description: "The label of the toggle on the dashboard. The id of the component will be used if the label is not specified.",
-	Kind:        PropertyKindConfig,
-	Type:        PropertyTypeString,
-}
+	ToggleLabel = &PropertySchema{
+		Name:        "Label",
+		Description: "The label of the toggle on the dashboard. The id of the component will be used if the label is not specified.",
+		Kind:        PropertyKindConfig,
+		Type:        PropertyTypeString,
+	}
 
-var toggleInput = PropertySchema{
-	Name:        "Input",
-	Description: "Updates the state of the toggle when set to `true`.",
-	Kind:        PropertyKindInput,
-	Type:        PropertyTypeBool,
-}
+	ToggleInput = &PropertySchema{
+		Name:        "Input",
+		Description: "Updates the state of the toggle when set to `true`.",
+		Kind:        PropertyKindInput,
+		Type:        PropertyTypeBool,
+	}
 
-var toggleOutput = PropertySchema{
-	Name:        "Output",
-	Description: "Becomes `true` the toggle is switched on, otherwise it's `false`.",
-	Kind:        PropertyKindOutput,
-	Type:        PropertyTypeBool,
-}
+	ToggleOutput = &PropertySchema{
+		Name:        "Output",
+		Description: "Becomes `true` the toggle is switched on, otherwise it's `false`.",
+		Kind:        PropertyKindOutput,
+		Type:        PropertyTypeBool,
+	}
+)
 
 func NewToggle() *toggle {
 	return &toggle{
-		Label:  Property{Schema: &toggleLabel},
-		Input:  Property{Schema: &toggleInput},
-		Output: Property{Schema: &toggleOutput, value: false},
+		Label:  Property{Schema: ToggleLabel},
+		Input:  Property{Schema: ToggleInput},
+		Output: Property{Schema: ToggleOutput, value: false},
 	}
 }
 
@@ -47,10 +49,10 @@ type toggle struct {
 }
 
 func (s *toggle) Type() *Type {
-	return &toggleType
+	return ToggleType
 }
 
-func (s *toggle) GetProperties() []*Property {
+func (s *toggle) Properties() []*Property {
 	return []*Property{&s.Label, &s.Input, &s.Output}
 }
 

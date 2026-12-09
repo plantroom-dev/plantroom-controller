@@ -2,6 +2,17 @@ package component
 
 import "math"
 
+const (
+	MqttStatusDisconnected = "Disconnected"
+	MqttStatusConnecting   = "Connecting"
+	MqttStatusConnected    = "Connected"
+
+	MqttErrorNetwork        = "Network"
+	MqttErrorAuthentication = "Authentication"
+	MqttErrorAuthorization  = "Authorization"
+	MqttErrorUnknown        = "Unknown"
+)
+
 var (
 	MqttConnectionType = &Type{
 		Name:        "MqttConnection",
@@ -60,17 +71,6 @@ var (
 	}
 )
 
-const (
-	MqttStatusDisconnected = "Disconnected"
-	MqttStatusConnecting   = "Connecting"
-	MqttStatusConnected    = "Connected"
-
-	MqttErrorNetwork        = "Network"
-	MqttErrorAuthentication = "Authentication"
-	MqttErrorAuthorization  = "Authorization"
-	MqttErrorUnknown        = "Unknown"
-)
-
 func NewMqttConnection() *mqttConnection {
 	return &mqttConnection{properties: []*Property{
 		{Schema: MqttAddress, value: "localhost"},
@@ -93,7 +93,7 @@ func (*mqttConnection) Type() *Type {
 	return MqttConnectionType
 }
 
-func (c *mqttConnection) GetProperties() []*Property {
+func (c *mqttConnection) Properties() []*Property {
 	return c.properties
 }
 

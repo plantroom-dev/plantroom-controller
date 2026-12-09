@@ -2,47 +2,49 @@ package component
 
 import "math"
 
-var timerType = Type{
-	Name:        "Timer",
-	Description: "A countdown timer that can be used to implement delays or timeouts.",
-	Primary:     &timerActive,
-	New:         func() Instance { return NewTimer() },
-}
+var (
+	TimerType = &Type{
+		Name:        "Timer",
+		Description: "A countdown timer that can be used to implement delays or timeouts.",
+		Primary:     TimerActive,
+		New:         func() Instance { return NewTimer() },
+	}
 
-var timerDuration = PropertySchema{
-	Name:        "Duration",
-	Description: "Countdown duration in milliseconds. Read when the timer starts or restarts.",
-	Kind:        PropertyKindInput,
-	Type:        PropertyTypeInt,
-}
+	TimerDuration = &PropertySchema{
+		Name:        "Duration",
+		Description: "Countdown duration in milliseconds. Read when the timer starts or restarts.",
+		Kind:        PropertyKindInput,
+		Type:        PropertyTypeInt,
+	}
 
-var timerStart = PropertySchema{
-	Name:        "Start",
-	Description: "Starts the timer when when it changes to `true`. If `Restartable` is set, repeated start signals will restart the timer, otherwise they are ignored until the countdown is completed.",
-	Kind:        PropertyKindInput,
-	Type:        PropertyTypeBool,
-}
+	TimerStart = &PropertySchema{
+		Name:        "Start",
+		Description: "Starts the timer when when it changes to `true`. If `Restartable` is set, repeated start signals will restart the timer, otherwise they are ignored until the countdown is completed.",
+		Kind:        PropertyKindInput,
+		Type:        PropertyTypeBool,
+	}
 
-var timerReset = PropertySchema{
-	Name:        "Reset",
-	Description: "Stops the timer and keeps it from starting while true.",
-	Kind:        PropertyKindInput,
-	Type:        PropertyTypeBool,
-}
+	TimerReset = &PropertySchema{
+		Name:        "Reset",
+		Description: "Stops the timer and keeps it from starting while true.",
+		Kind:        PropertyKindInput,
+		Type:        PropertyTypeBool,
+	}
 
-var timerActive = PropertySchema{
-	Name:        "Active",
-	Description: "It's `true` while the timer is running, otherwise it's `false`.",
-	Kind:        PropertyKindOutput,
-	Type:        PropertyTypeBool,
-}
+	TimerActive = &PropertySchema{
+		Name:        "Active",
+		Description: "It's `true` while the timer is running, otherwise it's `false`.",
+		Kind:        PropertyKindOutput,
+		Type:        PropertyTypeBool,
+	}
+)
 
 func NewTimer() *timer {
 	return &timer{
-		Duration:   Property{Schema: &timerDuration},
-		Start:      Property{Schema: &timerStart},
-		Reset:      Property{Schema: &timerReset},
-		Active:     Property{Schema: &timerActive, value: false},
+		Duration:   Property{Schema: TimerDuration},
+		Start:      Property{Schema: TimerStart},
+		Reset:      Property{Schema: TimerReset},
+		Active:     Property{Schema: TimerActive, value: false},
 		completeAt: math.MaxInt64,
 	}
 }
@@ -59,10 +61,10 @@ type timer struct {
 }
 
 func (t *timer) Type() *Type {
-	return &timerType
+	return TimerType
 }
 
-func (t *timer) GetProperties() []*Property {
+func (t *timer) Properties() []*Property {
 	return []*Property{&t.Duration, &t.Start, &t.Reset, &t.Active}
 }
 

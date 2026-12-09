@@ -17,13 +17,13 @@ type Type struct {
 }
 
 var Types = map[string]*Type{
-	buttonType.Name:         &buttonType,
-	changeDetectorType.Name: &changeDetectorType,
-	debounceType.Name:       &debounceType,
-	registerType.Name:       &registerType,
-	timerType.Name:          &timerType,
-	valueType.Name:          &valueType,
-	toggleType.Name:         &toggleType,
+	ButtonType.Name:         ButtonType,
+	ChangeDetectorType.Name: ChangeDetectorType,
+	DebounceType.Name:       DebounceType,
+	RegisterType.Name:       RegisterType,
+	TimerType.Name:          TimerType,
+	ValueType.Name:          ValueType,
+	ToggleType.Name:         ToggleType,
 	MqttConnectionType.Name: MqttConnectionType,
 	MqttListenerType.Name:   MqttListenerType,
 }
@@ -174,7 +174,7 @@ func (p *Property) Commit() {
 
 type Instance interface {
 	Type() *Type
-	GetProperties() []*Property
+	Properties() []*Property
 
 	// Initializes the component. Called after the builder sets all configuration properties but before bindings are
 	// configured so additional properties can be created based on the configuration.

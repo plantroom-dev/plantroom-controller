@@ -64,7 +64,7 @@ func NewRuntime(components map[string]component.Instance) *Runtime {
 
 	for name, component := range components {
 		definition := component.Type()
-		for _, property := range component.GetProperties() {
+		for _, property := range component.Properties() {
 			path := name + "." + property.Schema.Name
 			r.properties[path] = property
 			r.paths[property] = path
@@ -208,7 +208,7 @@ func (r *Runtime) Step(now int64, changes map[string]any) (int64, []RuntimeError
 			delete(r.nextUpdates, c)
 		}
 
-		for _, prop := range c.GetProperties() {
+		for _, prop := range c.Properties() {
 			if prop.Changed() {
 				// Expressions update inputs, components update outputs. We collect all of them to publish the changed
 				// values, but we only need to mark dependent expressions of output properties. Input properties were
@@ -244,7 +244,7 @@ func (r *Runtime) resolve(name string) any {
 }
 
 func componentToSanpshot(id string, component component.Instance) ComponentSnapshot {
-	properties := component.GetProperties()
+	properties := component.Properties()
 	propertySnapshots := make([]PropertySnapshot, 0, len(properties))
 
 	for _, property := range properties {

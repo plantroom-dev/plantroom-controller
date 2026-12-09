@@ -39,7 +39,7 @@ func Build(files []*program.File) (*Runtime, error) {
 
 			// Create and initialize component
 			comp := componentType.New()
-			for _, prop := range comp.GetProperties() {
+			for _, prop := range comp.Properties() {
 				if prop.Schema.Kind != component.PropertyKindConfig {
 					continue
 				}

@@ -2,47 +2,48 @@ package component
 
 import "math"
 
-var registerType = Type{
-	Name:        "Register",
-	Description: "Stores a snapshot of `Input` when triggered by `Set` and holds it until the next trigger or reset.",
-	Primary:     &registerOutput,
-	New:         func() Instance { return NewRegister() },
-}
+var (
+	RegisterType = &Type{
+		Name:        "Register",
+		Description: "Stores a snapshot of `Input` when triggered by `Set` and holds it until the next trigger or reset.",
+		Primary:     RegisterOutput,
+		New:         func() Instance { return NewRegister() },
+	}
 
-var registerSet = PropertySchema{
-	Name:        "Set",
-	Description: "Triggers a copy from `Input` to `Output` when it changes to `true`. `Reset` has to be inactive.",
-	Kind:        PropertyKindInput,
-	Type:        PropertyTypeBool,
-}
+	RegisterSet = &PropertySchema{
+		Name:        "Set",
+		Description: "Triggers a copy from `Input` to `Output` when it changes to `true`. `Reset` has to be inactive.",
+		Kind:        PropertyKindInput,
+		Type:        PropertyTypeBool,
+	}
 
-var registerReset = PropertySchema{
-	Name:        "Reset",
-	Description: "Sets `Output` to `null` and prevents any updates while true.",
-	Kind:        PropertyKindInput,
-	Type:        PropertyTypeBool,
-}
+	RegisterReset = &PropertySchema{
+		Name:        "Reset",
+		Description: "Sets `Output` to `null` and prevents any updates while true.",
+		Kind:        PropertyKindInput,
+		Type:        PropertyTypeBool,
+	}
 
-var registerInput = PropertySchema{
-	Name:        "Input",
-	Description: "The value to store when the register is triggered.",
-	Kind:        PropertyKindInput,
-	Type:        PropertyTypeAny,
-}
-
-var registerOutput = PropertySchema{
-	Name:        "Output",
-	Description: "The last stored value or `null` if there isn't any.",
-	Kind:        PropertyKindOutput,
-	Type:        PropertyTypeAny,
-}
+	RegisterInput = &PropertySchema{
+		Name:        "Input",
+		Description: "The value to store when the register is triggered.",
+		Kind:        PropertyKindInput,
+		Type:        PropertyTypeAny,
+	}
+	RegisterOutput = &PropertySchema{
+		Name:        "Output",
+		Description: "The last stored value or `null` if there isn't any.",
+		Kind:        PropertyKindOutput,
+		Type:        PropertyTypeAny,
+	}
+)
 
 func NewRegister() *register {
 	return &register{
-		set:    Property{Schema: &registerSet},
-		reset:  Property{Schema: &registerReset},
-		input:  Property{Schema: &registerInput},
-		output: Property{Schema: &registerOutput},
+		set:    Property{Schema: RegisterSet},
+		reset:  Property{Schema: RegisterReset},
+		input:  Property{Schema: RegisterInput},
+		output: Property{Schema: RegisterOutput},
 	}
 }
 
@@ -56,10 +57,10 @@ type register struct {
 }
 
 func (m *register) Type() *Type {
-	return &registerType
+	return RegisterType
 }
 
-func (m *register) GetProperties() []*Property {
+func (m *register) Properties() []*Property {
 	return []*Property{&m.set, &m.reset, &m.input, &m.output}
 }
 

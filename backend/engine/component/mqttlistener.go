@@ -164,7 +164,7 @@ func (l *MqttListener) Initialize() {
 	}
 }
 
-func (l *MqttListener) GetProperties() []*Property {
+func (l *MqttListener) Properties() []*Property {
 	properties := []*Property{&l.connection, &l.topic, &l.fields}
 	properties = append(properties, l.dynamic...)
 	return properties

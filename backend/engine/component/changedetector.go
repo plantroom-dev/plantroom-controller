@@ -2,31 +2,33 @@ package component
 
 import "math"
 
-var changeDetectorType = Type{
-	Name:        "Change detector",
-	Description: "It outputs `true` for a step whenever the input changes. This way a change of a value can be used as a trigger, like starting a timer.",
-	Primary:     &changeDetectorOutput,
-	New:         func() Instance { return NewChangeDetector() },
-}
+var (
+	ChangeDetectorType = &Type{
+		Name:        "Change detector",
+		Description: "It outputs `true` for a step whenever the input changes. This way a change of a value can be used as a trigger, like starting a timer.",
+		Primary:     ChangeDetectorOutput,
+		New:         func() Instance { return NewChangeDetector() },
+	}
 
-var changeDetectorInput = PropertySchema{
-	Name:        "Input",
-	Description: "The value to watch.",
-	Kind:        PropertyKindInput,
-	Type:        PropertyTypeAny,
-}
+	ChangeDetectorInput = &PropertySchema{
+		Name:        "Input",
+		Description: "The value to watch.",
+		Kind:        PropertyKindInput,
+		Type:        PropertyTypeAny,
+	}
 
-var changeDetectorOutput = PropertySchema{
-	Name:        "Output",
-	Description: "Becomes `true` for one step when `Input` changes, otherwise it's `false`.",
-	Kind:        PropertyKindOutput,
-	Type:        PropertyTypeBool,
-}
+	ChangeDetectorOutput = &PropertySchema{
+		Name:        "Output",
+		Description: "Becomes `true` for one step when `Input` changes, otherwise it's `false`.",
+		Kind:        PropertyKindOutput,
+		Type:        PropertyTypeBool,
+	}
+)
 
 func NewChangeDetector() *changeDetector {
 	return &changeDetector{
-		Input:  Property{Schema: &changeDetectorInput},
-		Output: Property{Schema: &changeDetectorOutput, value: false},
+		Input:  Property{Schema: ChangeDetectorInput},
+		Output: Property{Schema: ChangeDetectorOutput, value: false},
 	}
 }
 
@@ -38,10 +40,10 @@ type changeDetector struct {
 }
 
 func (cd *changeDetector) Type() *Type {
-	return &changeDetectorType
+	return ChangeDetectorType
 }
 
-func (cd *changeDetector) GetProperties() []*Property {
+func (cd *changeDetector) Properties() []*Property {
 	return []*Property{&cd.Input, &cd.Output}
 }
 

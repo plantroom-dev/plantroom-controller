@@ -2,23 +2,25 @@ package component
 
 import "math"
 
-var valueType = Type{
-	Name:        "Value",
-	Description: "A place for a fixed value or a calculation that other expressions can reference.",
-	Primary:     &valueValue,
-	New:         func() Instance { return NewValue() },
-}
+var (
+	ValueType = &Type{
+		Name:        "Value",
+		Description: "A place for a fixed value or a calculation that other expressions can reference.",
+		Primary:     ValueValue,
+		New:         func() Instance { return NewValue() },
+	}
 
-var valueValue = PropertySchema{
-	Name:        "Value",
-	Description: "A fixed value or a calculation that other expressions can reuse.",
-	Kind:        PropertyKindInput,
-	Type:        PropertyTypeAny,
-}
+	ValueValue = &PropertySchema{
+		Name:        "Value",
+		Description: "A fixed value or a calculation that other expressions can reuse.",
+		Kind:        PropertyKindInput,
+		Type:        PropertyTypeAny,
+	}
+)
 
 func NewValue() *value {
 	return &value{
-		Value: Property{Schema: &valueValue},
+		Value: Property{Schema: ValueValue},
 	}
 }
 
@@ -29,10 +31,10 @@ type value struct {
 }
 
 func (v *value) Type() *Type {
-	return &valueType
+	return ValueType
 }
 
-func (v *value) GetProperties() []*Property {
+func (v *value) Properties() []*Property {
 	return []*Property{&v.Value}
 }
 
