@@ -106,16 +106,16 @@ func (r *Runner) Run(ctx context.Context) error {
 }
 
 func (r *Runner) update(due, now int64, input map[string]any) int64 {
-	log.Printf("Update %d:", now)
 	changes := map[string]any{}
 	if now >= due {
+		log.Printf("Scheduled update at %d:", now)
 		due = r.settle(now, changes)
 	}
 
 	if input != nil {
-		log.Print("  Input:")
+		log.Printf("Input at %d:", now)
 		for key, value := range input {
-			log.Printf("    %s = %v", key, value)
+			log.Printf("  %s = %v", key, value)
 		}
 
 		changed, errors := r.runtime.Apply(now, changes, input)
