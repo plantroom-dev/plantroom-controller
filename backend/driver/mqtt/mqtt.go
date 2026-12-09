@@ -28,9 +28,9 @@ func Start(ctx context.Context, runner *engine.Runner) {
 		}
 
 		conn := connection{
-			id:        comp.Id,
-			listeners: map[string]listener{},
-			runner:    runner,
+			id:     comp.Id,
+			inputs: map[string]input{},
+			runner: runner,
 		}
 		for _, p := range comp.Properties {
 			switch p.Schema {
@@ -56,24 +56,24 @@ func Start(ctx context.Context, runner *engine.Runner) {
 	}
 
 	for _, comp := range snapshot {
-		if comp.Type != component.MqttListenerType {
+		if comp.Type != component.MqttInputType {
 			continue
 		}
 
-		listener := listener{id: comp.Id}
+		input := input{id: comp.Id}
 		var connectionName string
 		for _, p := range comp.Properties {
 			switch p.Schema {
-			case component.MqttListenerConnection:
+			case component.MqttInputConnection:
 				connectionName, _ = p.Value.(string)
-			case component.MqttListenerTopic:
-				listener.topic, _ = p.Value.(string)
-			case component.MqttListenerFields:
-				listener.fields, _ = p.Value.([]component.MqttListenerField)
+			case component.MqttInputTopic:
+				input.topic, _ = p.Value.(string)
+			case component.MqttInputFields:
+				input.fields, _ = p.Value.([]component.MqttInputField)
 			}
 		}
 
-		connections[connectionName].listeners[listener.topic] = listener
+		connections[connectionName].inputs[input.topic] = input
 	}
 
 	for _, conn := range connections {
@@ -81,10 +81,10 @@ func Start(ctx context.Context, runner *engine.Runner) {
 	}
 }
 
-type listener struct {
+type input struct {
 	id     string
 	topic  string
-	fields []component.MqttListenerField
+	fields []component.MqttInputField
 }
 
 type connection struct {
@@ -94,7 +94,7 @@ type connection struct {
 	username          string
 	password          string
 	reconnectInterval time.Duration
-	listeners         map[string]listener
+	inputs            map[string]input
 	runner            *engine.Runner
 }
 
@@ -124,8 +124,8 @@ func (c connection) connect(ctx context.Context, lost chan<- error) (paho.Client
 	}
 
 	filters := map[string]byte{}
-	for _, listener := range c.listeners {
-		filters[listener.topic] = 0
+	for _, input := range c.inputs {
+		filters[input.topic] = 0
 	}
 
 	token = client.SubscribeMultiple(filters, nil)
@@ -144,7 +144,7 @@ func (c connection) connect(ctx context.Context, lost chan<- error) (paho.Client
 }
 
 func (c connection) messageHandler(client paho.Client, message paho.Message) {
-	listener, ok := c.listeners[message.Topic()]
+	input, ok := c.inputs[message.Topic()]
 	if !ok {
 		return
 	}
@@ -157,8 +157,8 @@ func (c connection) messageHandler(client paho.Client, message paho.Message) {
 	}
 
 	values := map[string]any{}
-	for _, field := range listener.fields {
-		values[listener.id+"."+field.Name] = parsed[field.Path]
+	for _, field := range input.fields {
+		values[input.id+"."+field.Name] = parsed[field.Path]
 	}
 
 	c.runner.Submit(values)

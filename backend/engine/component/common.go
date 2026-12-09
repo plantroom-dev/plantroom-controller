@@ -25,7 +25,7 @@ var Types = map[string]*Type{
 	ValueType.Name:          ValueType,
 	ToggleType.Name:         ToggleType,
 	MqttConnectionType.Name: MqttConnectionType,
-	MqttListenerType.Name:   MqttListenerType,
+	MqttInputType.Name:      MqttInputType,
 }
 
 // --------------------------------------------------------------------------------------------------------------------
