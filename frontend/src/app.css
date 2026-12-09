@@ -8,6 +8,13 @@ body {
   margin: 0;
 }
 
+table {
+    border-collapse: separate;
+    border-spacing: 8px 0px;
+    margin: 0px -8px;
+    width: calc(100% + 16px);
+}
+
 .app {
   padding: 1rem;
 }
@@ -87,13 +94,7 @@ body {
   margin: 0;
 }
 
-.component table {
-  border-collapse: collapse;
-  margin-top: 0.25rem;
-}
-
 .component td {
-  padding: 0.1rem 0.5rem 0.1rem 0;
   white-space: nowrap;
 }
 
@@ -105,11 +106,6 @@ body {
 
 .component td.value-cell {
   text-align: right;
-}
-
-.value {
-  padding: 0 0.2rem;
-  border-radius: 0.2rem;
 }
 
 @keyframes blip {
@@ -124,4 +120,14 @@ body {
 
 .flash {
   animation: blip 500ms ease-out;
+}
+
+.card {
+  border: 1px solid #8884;
+  border-radius: 0.25rem;
+  padding: 8px;
+}
+
+.list-item {
+  text-align: left;
 }
