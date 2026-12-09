@@ -97,6 +97,8 @@ func (c *mqttConnection) GetProperties() []*Property {
 	return c.properties
 }
 
+func (c *mqttConnection) Initialize() {}
+
 func (*mqttConnection) Update(int64) int64 {
 	return math.MaxInt64
 }

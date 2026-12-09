@@ -57,6 +57,8 @@ func (d *debounce) GetProperties() []*Property {
 	return []*Property{&d.input, &d.duration, &d.output}
 }
 
+func (d *debounce) Initialize() {}
+
 func (d *debounce) Update(now int64) int64 {
 	if d.input.Changed() {
 		d.updateAt = now + int64(d.duration.Int())

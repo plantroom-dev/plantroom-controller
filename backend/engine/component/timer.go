@@ -66,6 +66,8 @@ func (t *timer) GetProperties() []*Property {
 	return []*Property{&t.Duration, &t.Start, &t.Reset, &t.Active}
 }
 
+func (t *timer) Initialize() {}
+
 func (t *timer) Update(now int64) int64 {
 	if t.Reset.Bool() {
 		t.Active.Set(false)

@@ -2,14 +2,11 @@ package engine
 
 import (
 	"fmt"
-	"regexp"
 
 	"plantroom-controller/engine/component"
 	"plantroom-controller/engine/expr"
 	"plantroom-controller/engine/program"
 )
-
-var identifier = regexp.MustCompile(`^[a-zA-Z_][a-zA-Z0-9_]*$`)
 
 func Build(files []*program.File) (*Runtime, error) {
 	components := map[string]component.Instance{}
@@ -18,29 +15,48 @@ func Build(files []*program.File) (*Runtime, error) {
 			return nil, fmt.Errorf("%s: templates not supported", file.Path)
 		}
 
-		for i, c := range file.Components {
-			if c.Id == "" {
+		for i, spec := range file.Components {
+			if spec.Id == "" {
 				return nil, fmt.Errorf("%s: Components[%d]: missing Id", file.Path, i)
 			}
 
-			if !identifier.MatchString(c.Id) {
-				return nil, fmt.Errorf("%s: Components[%d]: invalid Id %q", file.Path, i, c.Id)
+			if !component.IsIdentifier(spec.Id) {
+				return nil, fmt.Errorf("%s: Components[%d]: invalid Id %q", file.Path, i, spec.Id)
 			}
 
-			if _, ok := components[c.Id]; ok {
-				return nil, fmt.Errorf("%s: duplicate Id %q", file.Path, c.Id)
+			if _, ok := components[spec.Id]; ok {
+				return nil, fmt.Errorf("%s: duplicate Id %q", file.Path, spec.Id)
 			}
 
-			if len(c.Children) > 0 {
-				return nil, fmt.Errorf("%s: %s: children not supported", file.Path, c.Id)
+			if len(spec.Children) > 0 {
+				return nil, fmt.Errorf("%s: %s: children not supported", file.Path, spec.Id)
 			}
 
-			componentType, ok := component.Types[c.Type]
+			componentType, ok := component.Types[spec.Type]
 			if !ok {
-				return nil, fmt.Errorf("%s: %s: unknown Type %q", file.Path, c.Id, c.Type)
+				return nil, fmt.Errorf("%s: %s: unknown Type %q", file.Path, spec.Id, spec.Type)
 			}
 
-			components[c.Id] = componentType.New()
+			// Create and initialize component
+			comp := componentType.New()
+			for _, prop := range comp.GetProperties() {
+				if prop.Schema.Kind != component.PropertyKindConfig {
+					continue
+				}
+
+				value, ok := spec.Fields[prop.Schema.Name]
+				if !ok {
+					continue
+				}
+
+				ok = prop.Set(value.Data)
+				if !ok {
+					return nil, fmt.Errorf("%s:%d: %s.%s: Invalid configuration value", file.Path, value.Line, spec.Id, prop.Schema.Name)
+				}
+			}
+
+			comp.Initialize()
+			components[spec.Id] = comp
 		}
 	}
 
@@ -53,7 +69,7 @@ func Build(files []*program.File) (*Runtime, error) {
 				}
 
 				path := component.Id + "." + key
-				if err := r.configure(path, value); err != nil {
+				if err := r.setProperty(path, value); err != nil {
 					return nil, fmt.Errorf("%s:%d: %s: %w", file.Path, value.Line, path, err)
 				}
 			}
@@ -63,14 +79,19 @@ func Build(files []*program.File) (*Runtime, error) {
 	return r, nil
 }
 
-func (r *Runtime) configure(path string, value program.Value) error {
+func (r *Runtime) setProperty(path string, value program.Value) error {
 	prop, ok := r.Lookup(path)
 	if !ok {
 		return fmt.Errorf("unknown property")
 	}
 
+	if prop.Schema.Kind == component.PropertyKindConfig {
+		// We already initialized the component before, we can ignore configuration properties.
+		return nil
+	}
+
 	if prop.Schema.Kind == component.PropertyKindOutput {
-		return fmt.Errorf("cannot configure an output")
+		return fmt.Errorf("cannot set the value of an output")
 	}
 
 	if value.Expression {

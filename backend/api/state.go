@@ -82,6 +82,8 @@ func propertyTypeToString(t component.PropertyType) string {
 		return "real"
 	case component.PropertyTypeString:
 		return "string"
+	case component.PropertyTypeList:
+		return "list"
 	default:
 		return "any"
 	}

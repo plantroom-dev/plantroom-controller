@@ -63,6 +63,8 @@ func (m *register) GetProperties() []*Property {
 	return []*Property{&m.set, &m.reset, &m.input, &m.output}
 }
 
+func (m *register) Initialize() {}
+
 func (m *register) Update(now int64) int64 {
 	if m.reset.Bool() {
 		m.output.Set(nil)

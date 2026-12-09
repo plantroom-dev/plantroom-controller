@@ -2,7 +2,12 @@ package component
 
 import (
 	"math"
+	"regexp"
 )
+
+// --------------------------------------------------------------------------------------------------------------------
+// Type
+// --------------------------------------------------------------------------------------------------------------------
 
 type Type struct {
 	Name        string
@@ -20,7 +25,12 @@ var Types = map[string]*Type{
 	valueType.Name:          &valueType,
 	toggleType.Name:         &toggleType,
 	MqttConnectionType.Name: MqttConnectionType,
+	MqttListenerType.Name:   MqttListenerType,
 }
+
+// --------------------------------------------------------------------------------------------------------------------
+// PropertyType
+// --------------------------------------------------------------------------------------------------------------------
 
 type PropertyType int
 
@@ -30,7 +40,12 @@ const (
 	PropertyTypeInt
 	PropertyTypeReal
 	PropertyTypeString
+	PropertyTypeList
 )
+
+// --------------------------------------------------------------------------------------------------------------------
+// PropertyKind
+// --------------------------------------------------------------------------------------------------------------------
 
 type PropertyKind int
 
@@ -40,12 +55,21 @@ const (
 	PropertyKindConfig
 )
 
+// --------------------------------------------------------------------------------------------------------------------
+// PropertySchema
+// --------------------------------------------------------------------------------------------------------------------
+
 type PropertySchema struct {
 	Kind        PropertyKind
 	Type        PropertyType
 	Name        string
 	Description string
+	Converter   func(value any) (any, error)
 }
+
+// --------------------------------------------------------------------------------------------------------------------
+// Property
+// --------------------------------------------------------------------------------------------------------------------
 
 type Property struct {
 	Schema *PropertySchema
@@ -78,11 +102,14 @@ func (p *Property) Int() int {
 // target property.
 func (p *Property) Set(value any) bool {
 	if value == nil {
-		if p.value != nil {
-			p.value = value
-		}
-
+		p.value = value
 		return true
+	}
+
+	if p.Schema.Converter != nil {
+		value, err := p.Schema.Converter(value)
+		p.value = value
+		return err == nil
 	}
 
 	switch p.Schema.Type {
@@ -115,17 +142,23 @@ func (p *Property) Set(value any) bool {
 		default:
 			value = nil
 		}
+	case PropertyTypeList:
+		if _, ok := value.([]map[string]any); !ok {
+			value = nil
+		}
 	}
 
-	if p.value != value {
-		p.value = value
-	}
-
+	p.value = value
 	return value != nil
 }
 
 // Indicates whether this property has changed during the current step.
 func (p *Property) Changed() bool {
+	if p.Schema.Type == PropertyTypeList {
+		// Go doesn't support slice equality and panics, but fortunately we don't care about change detection on lists.
+		return false
+	}
+
 	return p.value != p.originalValue
 }
 
@@ -135,9 +168,17 @@ func (p *Property) Commit() {
 	p.originalValue = p.value
 }
 
+// --------------------------------------------------------------------------------------------------------------------
+// Instance
+// --------------------------------------------------------------------------------------------------------------------
+
 type Instance interface {
 	Type() *Type
 	GetProperties() []*Property
+
+	// Initializes the component. Called after the builder sets all configuration properties but before bindings are
+	// configured so additional properties can be created based on the configuration.
+	Initialize()
 
 	// Updates the component state. It considers property values, their Changed flags and the advancement of time and
 	// returns the timestamp the component will have to be updated again in the future. Any changed inputs will trigger
@@ -147,4 +188,14 @@ type Instance interface {
 	// is useful for generating pulses. Returning `math.MaxInt64` indicates that the component does not need to be
 	// updated again unless an input property changes.
 	Update(now int64) int64
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Others
+// --------------------------------------------------------------------------------------------------------------------
+
+var identifier = regexp.MustCompile(`^[a-zA-Z_][a-zA-Z0-9_]*$`)
+
+func IsIdentifier(name string) bool {
+	return identifier.MatchString(name)
 }

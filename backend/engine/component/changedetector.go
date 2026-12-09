@@ -45,6 +45,8 @@ func (cd *changeDetector) GetProperties() []*Property {
 	return []*Property{&cd.Input, &cd.Output}
 }
 
+func (cd *changeDetector) Initialize() {}
+
 func (cd *changeDetector) Update(now int64) int64 {
 	if cd.Input.Changed() {
 		cd.Output.Set(true)

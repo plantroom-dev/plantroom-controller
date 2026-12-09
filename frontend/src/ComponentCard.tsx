@@ -9,6 +9,10 @@ function format(value: JsonValue | undefined): string {
     return "null";
   }
 
+  if (typeof value === "object") {
+    return JSON.stringify(value);
+  }
+
   return String(value);
 }
 

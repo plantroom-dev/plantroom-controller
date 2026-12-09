@@ -45,6 +45,8 @@ func (b *button) GetProperties() []*Property {
 	return []*Property{&b.Pressed, &b.Label}
 }
 
+func (b *button) Initialize() {}
+
 func (b *button) Update(now int64) int64 {
 	// The pressed property will be set by external input, we have to set it back so the pressed property is true only
 	// for a step.

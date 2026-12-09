@@ -54,6 +54,8 @@ func (s *toggle) GetProperties() []*Property {
 	return []*Property{&s.Label, &s.Input, &s.Output}
 }
 
+func (s *toggle) Initialize() {}
+
 func (s *toggle) Update(now int64) int64 {
 	if s.Input.Changed() && s.Input.Value() != nil {
 		s.Output.Set(s.Input.Bool())

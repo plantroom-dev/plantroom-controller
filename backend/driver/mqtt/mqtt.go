@@ -3,6 +3,7 @@ package mqtt
 import (
 	"context"
 	"crypto/rand"
+	"encoding/json"
 	"errors"
 	"log"
 	"net"
@@ -18,12 +19,19 @@ import (
 )
 
 func Start(ctx context.Context, runner *engine.Runner) {
-	for _, comp := range runner.Snapshot() {
+	snapshot := runner.Snapshot()
+
+	connections := map[string]connection{}
+	for _, comp := range snapshot {
 		if comp.Type != component.MqttConnectionType {
 			continue
 		}
 
-		var conn connection
+		conn := connection{
+			id:        comp.Id,
+			listeners: map[string]listener{},
+			runner:    runner,
+		}
 		for _, p := range comp.Properties {
 			switch p.Schema {
 			case component.MqttAddress:
@@ -44,16 +52,50 @@ func Start(ctx context.Context, runner *engine.Runner) {
 			}
 		}
 
-		go conn.run(ctx, runner, comp.Id)
+		connections[comp.Id] = conn
+	}
+
+	for _, comp := range snapshot {
+		if comp.Type != component.MqttListenerType {
+			continue
+		}
+
+		listener := listener{id: comp.Id}
+		var connectionName string
+		for _, p := range comp.Properties {
+			switch p.Schema {
+			case component.MqttListenerConnection:
+				connectionName, _ = p.Value.(string)
+			case component.MqttListenerTopic:
+				listener.topic, _ = p.Value.(string)
+			case component.MqttListenerFields:
+				listener.fields, _ = p.Value.([]component.MqttListenerField)
+			}
+		}
+
+		connections[connectionName].listeners[listener.topic] = listener
+	}
+
+	for _, conn := range connections {
+		go conn.run(ctx)
 	}
 }
 
+type listener struct {
+	id     string
+	topic  string
+	fields []component.MqttListenerField
+}
+
 type connection struct {
+	id                string
 	address           string
 	port              int
 	username          string
 	password          string
 	reconnectInterval time.Duration
+	listeners         map[string]listener
+	runner            *engine.Runner
 }
 
 func (c connection) connect(ctx context.Context, lost chan<- error) (paho.Client, error) {
@@ -65,38 +107,79 @@ func (c connection) connect(ctx context.Context, lost chan<- error) (paho.Client
 	opts.SetAutoReconnect(false)
 	opts.SetConnectTimeout(c.reconnectInterval)
 	opts.SetConnectionLostHandler(func(_ paho.Client, err error) { lost <- err })
+	opts.SetDefaultPublishHandler(c.messageHandler)
 
 	client := paho.NewClient(opts)
 
 	token := client.Connect()
 	select {
 	case <-ctx.Done():
+		client.Disconnect(0)
 		return nil, ctx.Err()
 	case <-token.Done():
 		if err := token.Error(); err != nil {
+			client.Disconnect(0)
 			return nil, err
 		}
-
-		return client, nil
 	}
+
+	filters := map[string]byte{}
+	for _, listener := range c.listeners {
+		filters[listener.topic] = 0
+	}
+
+	token = client.SubscribeMultiple(filters, nil)
+	select {
+	case <-ctx.Done():
+		client.Disconnect(0)
+		return nil, ctx.Err()
+	case <-token.Done():
+		if err := token.Error(); err != nil {
+			client.Disconnect(0)
+			return nil, err
+		}
+	}
+
+	return client, nil
 }
 
-func (c connection) run(ctx context.Context, runner *engine.Runner, id string) {
+func (c connection) messageHandler(client paho.Client, message paho.Message) {
+	listener, ok := c.listeners[message.Topic()]
+	if !ok {
+		return
+	}
+
+	var parsed map[string]any
+	err := json.Unmarshal(message.Payload(), &parsed)
+	if err != nil {
+		log.Printf("Invalid JSON arrived: %v", err)
+		return
+	}
+
+	values := map[string]any{}
+	for _, field := range listener.fields {
+		values[listener.id+"."+field.Name] = parsed[field.Path]
+	}
+
+	c.runner.Submit(values)
+}
+
+func (c connection) run(ctx context.Context) {
 	lastStatus := "Disconnected"
 	lastMqttError := any(nil)
 	update := func(status string, reason any) {
 		input := map[string]any{}
 		if status != lastStatus {
-			input[id+"."+component.MqttStatus.Name] = status
+			input[c.id+"."+component.MqttStatus.Name] = status
 			lastStatus = status
 		}
 
 		if reason != lastMqttError {
-			input[id+"."+component.MqttError.Name] = reason
+			input[c.id+"."+component.MqttError.Name] = reason
 			lastMqttError = reason
 		}
 
-		runner.Submit(input)
+		c.runner.Submit(input)
 	}
 
 	for {
