@@ -64,6 +64,9 @@ func NewRuntime(components map[string]component.Instance) *Runtime {
 
 	for name, component := range components {
 		definition := component.Type()
+
+		// We mark all components so they will be updated immediately, even if they don't have a binding.
+		r.nextUpdates[component] = 0
 		for _, property := range component.Properties() {
 			path := name + "." + property.Schema.Name
 			r.properties[path] = property
@@ -113,8 +116,9 @@ func (r *Runtime) Bind(target *component.Property, expression *expr.Expression) 
 	r.dirtyBindings[binding] = struct{}{}
 }
 
-func (r *Runtime) Apply(now int64, changes map[string]any, input map[string]any) []RuntimeError {
+func (r *Runtime) Apply(now int64, changes map[string]any, input map[string]any) (bool, []RuntimeError) {
 	var errors []RuntimeError
+	changed := false
 
 	// Apply external inputs
 	for path, value := range input {
@@ -138,6 +142,7 @@ func (r *Runtime) Apply(now int64, changes map[string]any, input map[string]any)
 			// We reset the Changed flag. Components don't need it for output properties and this way the Changed flag
 			// will clearly identify if an output property was changed by the component Update call.
 			prop.Commit()
+			changed = true
 			r.nextUpdates[r.parents[prop]] = now
 			changes[r.paths[prop]] = prop.Value()
 			for _, d := range r.dependents[prop] {
@@ -146,7 +151,7 @@ func (r *Runtime) Apply(now int64, changes map[string]any, input map[string]any)
 		}
 	}
 
-	return errors
+	return changed, errors
 }
 
 func (r *Runtime) Step(now int64, changes map[string]any) (int64, []RuntimeError) {

@@ -102,32 +102,30 @@ func (r *Runner) Run(ctx context.Context) error {
 
 		due = r.update(due, now, input)
 		r.mu.Unlock()
-
-		if due == math.MaxInt64 {
-			log.Printf("Update complete. No update scheduled, waiting for input...\n")
-		} else {
-			log.Printf("Update complete. Next update in %d ms", due-now)
-		}
 	}
 }
 
 func (r *Runner) update(due, now int64, input map[string]any) int64 {
+	log.Printf("Update %d:", now)
 	changes := map[string]any{}
 	if now >= due {
 		due = r.settle(now, changes)
 	}
 
 	if input != nil {
-		for path, value := range input {
-			log.Printf("Input: %s = %v\n", path, value)
+		log.Print("  Input:")
+		for key, value := range input {
+			log.Printf("    %s = %v", key, value)
 		}
 
-		errors := r.runtime.Apply(now, changes, input)
+		changed, errors := r.runtime.Apply(now, changes, input)
 		for _, e := range errors {
 			log.Printf("Runtime error: %v\n", e)
 		}
 
-		due = r.settle(now, changes)
+		if changed {
+			due = r.settle(now, changes)
+		}
 	}
 
 	if len(changes) > 0 {
@@ -136,14 +134,28 @@ func (r *Runner) update(due, now int64, input map[string]any) int64 {
 		}
 	}
 
+	if due != math.MaxInt64 {
+		log.Printf("  Next update due in %d ms", due-now)
+	}
+
 	return due
 }
 
 func (r *Runner) settle(now int64, changes map[string]any) int64 {
+	tmp := map[string]any{}
 	for {
-		due, errors := r.runtime.Step(now, changes)
-		for _, e := range errors {
-			log.Printf("Runtime error: %v\n", e)
+		clear(tmp)
+		due, errors := r.runtime.Step(now, tmp)
+		if len(errors) > 0 || len(tmp) > 0 {
+			log.Print("  Step:")
+			for _, e := range errors {
+				log.Printf("Error: %v\n", e)
+			}
+
+			for key, value := range tmp {
+				log.Printf("    %s = %v", key, value)
+				changes[key] = value
+			}
 		}
 
 		if due > now {
