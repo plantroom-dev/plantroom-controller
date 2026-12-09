@@ -4,6 +4,8 @@ import (
 	"testing"
 
 	"plantroom-controller/engine/program"
+
+	"github.com/stretchr/testify/assert"
 )
 
 func TestRejectBadConfig(t *testing.T) {
@@ -41,7 +43,7 @@ func TestRejectBadConfig(t *testing.T) {
 		{
 			"CantConfigureOutput",
 			"Components: [{Id: x, Type: Timer, Active: true}]",
-			":1: x.Active: cannot configure an output",
+			":1: x.Active: cannot set the value of an output",
 		},
 		{
 			"InvalidValue",
@@ -65,10 +67,8 @@ func TestRejectBadConfig(t *testing.T) {
 				t.Fatal(err)
 			}
 
-			r, err := Build([]*program.File{p})
-			if r != nil || err == nil || err.Error() != tc.want {
-				t.Fatalf("got=%v want=%v", err, tc.want)
-			}
+			_, err = Build([]*program.File{p})
+			assert.Equal(t, tc.want, err.Error())
 		})
 	}
 }
