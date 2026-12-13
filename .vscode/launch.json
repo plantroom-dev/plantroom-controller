@@ -2,12 +2,13 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "Debug Go",
-      "type": "go",
+      "name": "Debug Rust",
+      "type": "lldb",
       "request": "launch",
-      "mode": "debug",
-      "program": "backend",
-      "args": ["--program", "../local/program"],
+      "cargo": {
+        "args": ["build", "--manifest-path=backend/Cargo.toml"]
+      },
+      "args": ["--program", "local/program"],
       "preLaunchTask": "Vite",
       "internalConsoleOptions": "openOnSessionStart",
       "serverReadyAction": {

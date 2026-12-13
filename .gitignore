@@ -1,5 +1,4 @@
-/backend/**/__debug_bin*
-/backend/plantroom-controller
+/backend/target/
 /frontend/dist/
 /frontend/node_modules/
 /local/

@@ -7,13 +7,13 @@ frontend_inputs := frontend/index.html frontend/vite.config.ts $(wildcard fronte
 build: backend frontend
 
 test:
-	cd backend && go test ./...
+	cd backend && cargo test
 
 run: build
-	cd backend && ./plantroom-controller --ui ../frontend/dist --program ../local/program
+	cd backend && cargo run -- --ui ../frontend/dist --program ../local/program
 
 backend:
-	cd backend && go build
+	cd backend && cargo build
 
 frontend: $(frontend_output)
 
