@@ -3,5 +3,5 @@ mod model;
 mod parser;
 
 pub use error::{LoadError, ParserError};
-pub use model::{Module, Template, Component, Value, Data};
+pub use model::{Component, Data, Module, Template, Value};
 pub use parser::load_dir;
