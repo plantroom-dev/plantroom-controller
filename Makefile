@@ -10,10 +10,10 @@ test:
 	cd backend && cargo test
 
 run: build
-	cd backend && cargo run -- --ui ../frontend/dist --program ../local/program
+	cd backend && cargo run --profile release -- --ui ../frontend/dist --program ../local/program
 
 backend:
-	cd backend && cargo build
+	cd backend && cargo build --profile release
 
 frontend: $(frontend_output)
 

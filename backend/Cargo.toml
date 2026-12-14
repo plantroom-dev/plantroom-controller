@@ -5,3 +5,10 @@ edition = "2024"
 
 [dependencies]
 saphyr = "0.4.1"
+
+# https://github.com/johnthagen/min-sized-rust
+[profile.release]
+strip = true
+opt-level = "z"
+lto = true
+codegen-units = 1
