@@ -1,20 +1,8 @@
 use crate::engine::program::LoadError;
-use clap::Parser;
+use clap::{Command, arg, value_parser};
 use std::{path::PathBuf, process::ExitCode};
 
 mod engine;
-
-#[derive(Parser)]
-#[command(version, about = "Plantroom Controller")]
-struct Args {
-    /// Path to the program directory with yaml files.
-    #[arg(long, default_value = "./program")]
-    program: PathBuf,
-
-    /// Path to the UI directory with the compiled HTML, JS and CSS files.
-    #[arg(long)]
-    ui: Option<PathBuf>,
-}
 
 fn main() -> ExitCode {
     match run() {
@@ -27,11 +15,27 @@ fn main() -> ExitCode {
 }
 
 fn run() -> Result<(), String> {
-    let args = Args::parse();
-    let program_path = std::path::absolute(&args.program).map_err(|err| {
+    let matches = Command::new("Plantroom Controller")
+        .version(env!("CARGO_PKG_VERSION"))
+        .arg(
+            arg!(--program <DIR> "Path to the program directory with yaml files.")
+                .value_parser(value_parser!(PathBuf))
+                .default_value("./program"),
+        )
+        .arg(
+            arg!(--ui <DIR> "Path to the UI directory with the compiled HTML, JS and CSS files.")
+                .value_parser(value_parser!(PathBuf)),
+        )
+        .get_matches();
+
+    let program = matches
+        .get_one::<PathBuf>("program")
+        .ok_or("Program argument missing.")?;
+
+    let program_path = std::path::absolute(&program).map_err(|err| {
         format!(
             "Cannot resolve program directory '{}': {}",
-            args.program.display(),
+            program.display(),
             err
         )
     })?;
