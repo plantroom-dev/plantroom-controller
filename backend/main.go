@@ -39,13 +39,13 @@ func main() {
 	log.Printf("Loaded %d program files from %s", len(files), *programDir)
 
 	runner := engine.NewRunner(runtime)
+	mqtt.Start(context.Background(), runner)
 	go func() {
 		if err := runner.Run(context.Background()); err != nil {
 			log.Fatalf("Runtime runner stopped: %v", err)
 		}
 	}()
 
-	mqtt.Start(context.Background(), runner)
 	server := &http.Server{
 		Addr:              *addr,
 		Handler:           api.NewHandler(runner, *uiDir),

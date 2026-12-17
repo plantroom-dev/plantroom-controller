@@ -1,6 +1,7 @@
 package component
 
 import (
+	"fmt"
 	"math"
 	"regexp"
 )
@@ -26,6 +27,7 @@ var Types = map[string]*Type{
 	ToggleType.Name:         ToggleType,
 	MqttConnectionType.Name: MqttConnectionType,
 	MqttInputType.Name:      MqttInputType,
+	MqttOutputType.Name:     MqttOutputType,
 }
 
 // --------------------------------------------------------------------------------------------------------------------
@@ -132,7 +134,7 @@ func (p *Property) Set(value any) bool {
 		}
 	case PropertyTypeString:
 		if _, ok := value.(string); !ok {
-			value = nil
+			value = fmt.Sprint(value)
 		}
 	case PropertyTypeReal:
 		switch v := value.(type) {
