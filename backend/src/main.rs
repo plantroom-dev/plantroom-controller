@@ -32,7 +32,7 @@ fn run() -> Result<(), String> {
         .get_one::<PathBuf>("program")
         .ok_or("Program argument missing.")?;
 
-    let program_path = std::path::absolute(&program).map_err(|err| {
+    let program_path = std::path::absolute(program).map_err(|err| {
         format!(
             "Cannot resolve program directory '{}': {}",
             program.display(),
