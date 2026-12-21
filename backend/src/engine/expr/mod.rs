@@ -1,9 +1,29 @@
 #![allow(dead_code)]
 
-pub struct Expression {}
+use crate::engine::model::*;
+
+pub struct Expression {
+    source: String,
+    dependencies: Vec<String>,
+}
 
 impl Expression {
-    fn evaluate(&self) -> String {
-        "asdf".into()
+    pub fn new(source: &str) -> Expression {
+        Expression {
+            source: source.to_owned(),
+            dependencies: Vec::new(),
+        }
+    }
+
+    pub fn source(&self) -> &str {
+        &self.source
+    }
+
+    pub fn dependencies(&self) -> &[String] {
+        &self.dependencies
+    }
+
+    pub fn eval<'a>(&self, _resolve: impl Fn(usize) -> &'a Value) -> Value {
+        Value::Null
     }
 }
