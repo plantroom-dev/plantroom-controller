@@ -1,106 +1,103 @@
-use super::*;
+use crate::engine::model::*;
 
-static TIMER_TYPE: &Type = &Type {
+pub static TIMER_TYPE: &Type = &Type {
     name: "Timer",
     description: "A countdown timer that can be used to implement delays or timeouts.",
     primary: Some(TIMER_ACTIVE),
-    new: || -> Box<dyn Instance> { Box::new(Timer::new()) },
+    properties: &[
+        TIMER_DURATION,
+        TIMER_START,
+        TIMER_RESET,
+        TIMER_ACTIVE,
+        TIMER_COMPLETE_AT,
+    ],
+    update,
 };
 
-static TIMER_DURATION: &PropertySchema = &PropertySchema {
+pub static TIMER_DURATION: &PropertySchema = &PropertySchema {
     name: "Duration",
     description: "Countdown duration in milliseconds. Read when the timer starts or restarts.",
     kind: PropertyKind::Input,
     data_type: PropertyType::Int,
+    default: Value::Null,
 };
 
-static TIMER_START: &PropertySchema = &PropertySchema {
+pub static TIMER_START: &PropertySchema = &PropertySchema {
     name: "Start",
     description: "Starts the timer when when it changes to `true`. If `Restartable` is set, repeated start signals will restart the timer, otherwise they are ignored until the countdown is completed.",
     kind: PropertyKind::Input,
     data_type: PropertyType::Bool,
+    default: Value::Null,
 };
 
-static TIMER_RESET: &PropertySchema = &PropertySchema {
+pub static TIMER_RESET: &PropertySchema = &PropertySchema {
     name: "Reset",
     description: "Stops the timer and keeps it from starting while true.",
     kind: PropertyKind::Input,
     data_type: PropertyType::Bool,
+    default: Value::Null,
 };
 
-static TIMER_ACTIVE: &PropertySchema = &PropertySchema {
+pub static TIMER_ACTIVE: &PropertySchema = &PropertySchema {
     name: "Active",
     description: "It's `true` while the timer is running, otherwise it's `false`.",
     kind: PropertyKind::Output,
     data_type: PropertyType::Bool,
+    default: Value::Bool(false),
 };
 
-pub struct Timer {
-    duration: Property,
-    start: Property,
-    reset: Property,
-    active: Property,
+pub static TIMER_COMPLETE_AT: &PropertySchema = &PropertySchema {
+    name: "CompleteAt",
+    description: "Timestamp when the running countdown completes, `null` while the timer is not running.",
+    kind: PropertyKind::State,
+    data_type: PropertyType::Int,
+    default: Value::Null,
+};
 
-    complete_at: i64,
-}
+fn update(properties: &mut [Property], now: i64) -> i64 {
+    let [duration, start, reset, active, complete_at] = properties else {
+        unreachable!()
+    };
 
-impl Timer {
-    fn new() -> Timer {
-        Timer {
-            duration: Property::new(TIMER_DURATION),
-            start: Property::new(TIMER_START),
-            reset: Property::new(TIMER_RESET),
-            active: Property::new(TIMER_ACTIVE).with(Value::Bool(false)),
-            complete_at: i64::MAX,
-        }
-    }
-}
-
-impl Instance for Timer {
-    fn component_type(&self) -> &'static Type {
-        TIMER_TYPE
+    if reset.bool() {
+        active.set(Value::Bool(false));
+        complete_at.set(Value::Null);
+    } else if start.bool() && start.changed() {
+        active.set(Value::Bool(true));
+        complete_at.set(Value::Int(now + duration.int()));
+    } else if active.bool() && now >= complete_at.int() {
+        active.set(Value::Bool(false));
+        complete_at.set(Value::Null);
     }
 
-    fn properties(&self) -> Vec<&Property> {
-        vec![&self.duration, &self.start, &self.reset, &self.active]
-    }
-
-    fn update(&mut self, t: i64) -> i64 {
-        if self.reset.bool() {
-            self.active.set(Value::Bool(false));
-            self.complete_at = i64::MAX;
-        } else if self.start.bool() && self.start.changed() {
-            self.active.set(Value::Bool(true));
-            self.complete_at = t + self.duration.int();
-        } else if self.active.bool() && t >= self.complete_at {
-            self.active.set(Value::Bool(false));
-            self.complete_at = i64::MAX;
-        }
-
-        self.complete_at
+    match complete_at.get() {
+        Value::Int(t) => *t,
+        _ => i64::MAX,
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::engine::runtime::Runtime;
+    use std::collections::HashMap;
 
     #[test]
     fn test() {
-        let mut timer = Timer::new();
-        timer.duration.set(Value::Int(1000));
-        timer.start.set(Value::Bool(true));
+        let mut runtime = Runtime::new(vec![Component::new("Timer", TIMER_TYPE)]);
+        runtime.set("Timer.Duration", Value::Int(1000));
+        runtime.set("Timer.Start", Value::Bool(true));
 
-        let mut next = timer.update(0);
-
-        timer.start.commit();
+        let (mut next, _) = runtime.step(0, &mut HashMap::new());
 
         assert_eq!(1000, next);
-        assert_eq!(Value::Bool(true), *timer.active.get());
+        assert_eq!(Value::Bool(true), *runtime.get("Timer.Active").unwrap());
+        assert_eq!(Value::Int(1000), *runtime.get("Timer.CompleteAt").unwrap());
 
-        next = timer.update(next);
+        (next, _) = runtime.step(next, &mut HashMap::new());
 
         assert_eq!(i64::MAX, next);
-        assert_eq!(Value::Bool(false), *timer.active.get());
+        assert_eq!(Value::Bool(false), *runtime.get("Timer.Active").unwrap());
+        assert_eq!(Value::Null, *runtime.get("Timer.CompleteAt").unwrap());
     }
 }
