@@ -1,29 +1,16 @@
 #![allow(dead_code)]
 
-use crate::engine::model::*;
+mod binary_op;
+mod expression;
+mod node;
+mod parse_error;
+mod parser;
+mod unary_op;
 
-pub struct Expression {
-    source: String,
-    dependencies: Vec<String>,
-}
+pub use expression::*;
+pub use parse_error::*;
 
-impl Expression {
-    pub fn new(source: &str) -> Expression {
-        Expression {
-            source: source.to_owned(),
-            dependencies: Vec::new(),
-        }
-    }
-
-    pub fn source(&self) -> &str {
-        &self.source
-    }
-
-    pub fn dependencies(&self) -> &[String] {
-        &self.dependencies
-    }
-
-    pub fn eval<'a>(&self, _resolve: impl Fn(usize) -> &'a Value) -> Value {
-        Value::Null
-    }
-}
+use binary_op::*;
+use node::*;
+use parser::*;
+use unary_op::*;

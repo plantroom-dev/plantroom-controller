@@ -7,6 +7,18 @@ pub enum Value {
     String(String),
 }
 
+impl Value {
+    pub fn truthy(&self) -> bool {
+        match self {
+            Value::Null => false,
+            Value::Bool(b) => *b,
+            Value::Int(i) => *i != 0,
+            Value::Real(r) => *r != 0.0,
+            Value::String(s) => !s.is_empty(),
+        }
+    }
+}
+
 impl PartialEq<bool> for &Value {
     fn eq(&self, other: &bool) -> bool {
         match self {

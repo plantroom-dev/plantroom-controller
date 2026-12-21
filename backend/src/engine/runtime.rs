@@ -355,10 +355,10 @@ mod tests {
         ]);
         runtime.set("Timer.Duration", Value::Int(120_000));
         runtime
-            .bind("Timer.Start", Expression::new("Button"))
+            .bind("Timer.Start", Expression::parse("Button").unwrap())
             .unwrap();
         runtime
-            .bind("Relay.Value", Expression::new("Timer"))
+            .bind("Relay.Value", Expression::parse("Timer").unwrap())
             .unwrap();
 
         let mut changes = HashMap::new();
@@ -398,10 +398,10 @@ mod tests {
         ]);
 
         runtime
-            .bind("Mirror.Value", Expression::new("Source"))
+            .bind("Mirror.Value", Expression::parse("Source").unwrap())
             .unwrap();
         runtime
-            .bind("Detector.Input", Expression::new("Mirror"))
+            .bind("Detector.Input", Expression::parse("Mirror").unwrap())
             .unwrap();
 
         let steps = [
@@ -437,9 +437,15 @@ mod tests {
             Component::new("B", VALUE_TYPE),
             Component::new("C", VALUE_TYPE),
         ]);
-        runtime.bind("A.Value", Expression::new("1")).unwrap();
-        runtime.bind("B.Value", Expression::new("A")).unwrap();
-        runtime.bind("C.Value", Expression::new("B")).unwrap();
+        runtime
+            .bind("A.Value", Expression::parse("1").unwrap())
+            .unwrap();
+        runtime
+            .bind("B.Value", Expression::parse("A").unwrap())
+            .unwrap();
+        runtime
+            .bind("C.Value", Expression::parse("B").unwrap())
+            .unwrap();
 
         // Chains of expressions are evaluated in a single step.
         runtime.step(0, &mut HashMap::new());
@@ -450,7 +456,7 @@ mod tests {
     fn recursive_expression() {
         let mut runtime = Runtime::new(vec![Component::new("A", VALUE_TYPE)]);
         runtime
-            .bind("A.Value", Expression::new("A == null ? 1 : A"))
+            .bind("A.Value", Expression::parse("A == null ? 1 : A").unwrap())
             .unwrap();
 
         // Converging recursive expressions are evaluated without infinite loops.
@@ -463,7 +469,10 @@ mod tests {
     fn diverging_expression_is_disabled() {
         let mut runtime = Runtime::new(vec![Component::new("A", VALUE_TYPE)]);
         runtime
-            .bind("A.Value", Expression::new("A == null ? 1 : A + 1"))
+            .bind(
+                "A.Value",
+                Expression::parse("A == null ? 1 : A + 1").unwrap(),
+            )
             .unwrap();
 
         // The first step stops after 100 iterations and returns a runtime error.
@@ -486,10 +495,13 @@ mod tests {
         ]);
 
         runtime
-            .bind("Value.Value", Expression::new("Toggle"))
+            .bind("Value.Value", Expression::parse("Toggle").unwrap())
             .unwrap();
         runtime
-            .bind("ChangeDetector.Input", Expression::new("Toggle == Value"))
+            .bind(
+                "ChangeDetector.Input",
+                Expression::parse("Toggle == Value").unwrap(),
+            )
             .unwrap();
 
         runtime.step(0, &mut HashMap::new()); // We make sure everything is initialized and settled

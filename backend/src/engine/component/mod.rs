@@ -15,9 +15,9 @@ pub use value::*;
 use crate::engine::model::Type;
 
 pub static TYPES: &[&Type] = &[
-    &BUTTON_TYPE,
-    &CHANGE_DETECTOR_TYPE,
-    &TIMER_TYPE,
-    &TOGGLE_TYPE,
-    &VALUE_TYPE,
+    BUTTON_TYPE,
+    CHANGE_DETECTOR_TYPE,
+    TIMER_TYPE,
+    TOGGLE_TYPE,
+    VALUE_TYPE,
 ];
