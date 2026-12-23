@@ -3,6 +3,7 @@ use crate::engine::model::*;
 pub static REGISTER_TYPE: &Type = &Type {
     name: "Register",
     description: "Stores a snapshot of `Input` when triggered by `Set` and holds it until the next trigger or reset.",
+    parent: None,
     primary: Some(REGISTER_OUTPUT),
     properties: &[
         REGISTER_SET,

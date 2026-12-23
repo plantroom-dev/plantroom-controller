@@ -3,6 +3,7 @@ use crate::engine::model::*;
 pub static VALUE_TYPE: &Type = &Type {
     name: "Value",
     description: "A place for a fixed value or a calculation that other expressions can reference.",
+    parent: None,
     primary: Some(VALUE_VALUE),
     properties: &[VALUE_VALUE],
     update,

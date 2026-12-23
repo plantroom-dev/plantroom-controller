@@ -1,4 +1,4 @@
-use std::{error::Error, fmt::Display};
+use std::{borrow::Cow, error::Error, fmt::Display};
 
 use serde::Serialize;
 
@@ -30,7 +30,7 @@ pub enum Value {
     Bool(bool),
     Int(i64),
     Real(f64),
-    String(String),
+    String(Cow<'static, str>),
 }
 
 impl Value {

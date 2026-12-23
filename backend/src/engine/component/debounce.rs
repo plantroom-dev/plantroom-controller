@@ -3,6 +3,7 @@ use crate::engine::model::*;
 pub static DEBOUNCE_TYPE: &Type = &Type {
     name: "Debounce",
     description: "Filters out quick changes by updating `Output` only after `Input` stays unchanged for `Duration`.",
+    parent: None,
     primary: Some(DEBOUNCE_OUTPUT),
     properties: &[
         DEBOUNCE_INPUT,

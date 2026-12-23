@@ -221,7 +221,7 @@ impl Parser<'_> {
         let mut string = String::new();
         while self.i < self.s.len() {
             if self.take(b'"') {
-                return Ok(Node::Literal(Value::String(string)));
+                return Ok(Node::Literal(Value::String(string.into())));
             }
 
             let c = self

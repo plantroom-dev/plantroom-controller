@@ -49,14 +49,14 @@ mod tests {
             ("false", Value::Bool(false)),
             ("42", Value::Int(42)),
             ("42.0", Value::Real(42.0)),
-            (r#""""#, Value::String("".to_owned())),
+            (r#""""#, Value::String("".into())),
             (
                 r#""café: \"on\"\n""#,
-                Value::String("café: \"on\"\n".to_owned()),
+                Value::String("café: \"on\"\n".into()),
             ),
             (
                 r#""\x41\101\u00e9\U0001F600\t""#,
-                Value::String("AAé😀\t".to_owned()),
+                Value::String("AAé😀\t".into()),
             ),
             ("\ttrue\n ?  1\r\n : 2 ", Value::Int(1)),
             (r#""pressed" ? 1 : 2"#, Value::Int(1)),

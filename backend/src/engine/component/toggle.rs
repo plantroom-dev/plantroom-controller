@@ -3,6 +3,7 @@ use crate::engine::model::*;
 pub static TOGGLE_TYPE: &Type = &Type {
     name: "Toggle",
     description: "A simple toggle that can be switched on and off.",
+    parent: None,
     primary: Some(TOGGLE_OUTPUT),
     properties: &[TOGGLE_LABEL, TOGGLE_INPUT, TOGGLE_OUTPUT],
     update,

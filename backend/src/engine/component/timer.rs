@@ -3,6 +3,7 @@ use crate::engine::model::*;
 pub static TIMER_TYPE: &Type = &Type {
     name: "Timer",
     description: "A countdown timer that can be used to implement delays or timeouts.",
+    parent: None,
     primary: Some(TIMER_ACTIVE),
     properties: &[
         TIMER_DURATION,
