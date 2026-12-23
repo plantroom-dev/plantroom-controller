@@ -1,15 +1,15 @@
 use crate::engine::model::*;
 
-pub static BUTTON_TYPE: &Type = &Type {
+pub static BUTTON_TYPE: Type = Type {
     name: "Button",
     description: "Creates a button on the dashboard that the user can interact with. It outputs `true` for one step to indicate a button press.",
     parent: None,
-    primary: Some(BUTTON_PRESSED),
-    properties: &[BUTTON_LABEL, BUTTON_PRESSED],
+    primary: Some(&BUTTON_PRESSED),
+    properties: &[&BUTTON_LABEL, &BUTTON_PRESSED],
     update,
 };
 
-pub static BUTTON_LABEL: &PropertySchema = &PropertySchema {
+pub static BUTTON_LABEL: PropertySchema = PropertySchema {
     name: "Label",
     description: "The label of the button on the dashboard. The id of the component will be used if the label is not specified.",
     kind: PropertyKind::Config,
@@ -17,7 +17,7 @@ pub static BUTTON_LABEL: &PropertySchema = &PropertySchema {
     default: Value::Null,
 };
 
-pub static BUTTON_PRESSED: &PropertySchema = &PropertySchema {
+pub static BUTTON_PRESSED: PropertySchema = PropertySchema {
     name: "Pressed",
     description: "Becomes `true` for one step after a button click, otherwise it's `false`.",
     kind: PropertyKind::Output,

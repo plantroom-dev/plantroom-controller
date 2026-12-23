@@ -1,20 +1,20 @@
 use crate::engine::model::*;
 
-pub static DEBOUNCE_TYPE: &Type = &Type {
+pub static DEBOUNCE_TYPE: Type = Type {
     name: "Debounce",
     description: "Filters out quick changes by updating `Output` only after `Input` stays unchanged for `Duration`.",
     parent: None,
-    primary: Some(DEBOUNCE_OUTPUT),
+    primary: Some(&DEBOUNCE_OUTPUT),
     properties: &[
-        DEBOUNCE_INPUT,
-        DEBOUNCE_DURATION,
-        DEBOUNCE_OUTPUT,
-        DEBOUNCE_UPDATE_AT,
+        &DEBOUNCE_INPUT,
+        &DEBOUNCE_DURATION,
+        &DEBOUNCE_OUTPUT,
+        &DEBOUNCE_UPDATE_AT,
     ],
     update,
 };
 
-pub static DEBOUNCE_INPUT: &PropertySchema = &PropertySchema {
+pub static DEBOUNCE_INPUT: PropertySchema = PropertySchema {
     name: "Input",
     description: "The value to monitor. Each change restarts the wait.",
     kind: PropertyKind::Input,
@@ -22,7 +22,7 @@ pub static DEBOUNCE_INPUT: &PropertySchema = &PropertySchema {
     default: Value::Null,
 };
 
-pub static DEBOUNCE_DURATION: &PropertySchema = &PropertySchema {
+pub static DEBOUNCE_DURATION: PropertySchema = PropertySchema {
     name: "Duration",
     description: "How long `Input` must stay unchanged in milliseconds. A new duration takes effect the next time `Input` changes.",
     kind: PropertyKind::Input,
@@ -30,7 +30,7 @@ pub static DEBOUNCE_DURATION: &PropertySchema = &PropertySchema {
     default: Value::Null,
 };
 
-pub static DEBOUNCE_OUTPUT: &PropertySchema = &PropertySchema {
+pub static DEBOUNCE_OUTPUT: PropertySchema = PropertySchema {
     name: "Output",
     description: "The last value that stayed unchanged for the full wait.",
     kind: PropertyKind::Output,
@@ -38,7 +38,7 @@ pub static DEBOUNCE_OUTPUT: &PropertySchema = &PropertySchema {
     default: Value::Null,
 };
 
-pub static DEBOUNCE_UPDATE_AT: &PropertySchema = &PropertySchema {
+pub static DEBOUNCE_UPDATE_AT: PropertySchema = PropertySchema {
     name: "UpdateAt",
     description: "Timestamp when `Output` will be updated if `Input` stays unchanged, `null` while there is no pending update.",
     kind: PropertyKind::State,

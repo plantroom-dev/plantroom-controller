@@ -1,21 +1,21 @@
 use crate::engine::model::*;
 
-pub static TIMER_TYPE: &Type = &Type {
+pub static TIMER_TYPE: Type = Type {
     name: "Timer",
     description: "A countdown timer that can be used to implement delays or timeouts.",
     parent: None,
-    primary: Some(TIMER_ACTIVE),
+    primary: Some(&TIMER_ACTIVE),
     properties: &[
-        TIMER_DURATION,
-        TIMER_START,
-        TIMER_RESET,
-        TIMER_ACTIVE,
-        TIMER_COMPLETE_AT,
+        &TIMER_DURATION,
+        &TIMER_START,
+        &TIMER_RESET,
+        &TIMER_ACTIVE,
+        &TIMER_COMPLETE_AT,
     ],
     update,
 };
 
-pub static TIMER_DURATION: &PropertySchema = &PropertySchema {
+pub static TIMER_DURATION: PropertySchema = PropertySchema {
     name: "Duration",
     description: "Countdown duration in milliseconds. Read when the timer starts or restarts.",
     kind: PropertyKind::Input,
@@ -23,7 +23,7 @@ pub static TIMER_DURATION: &PropertySchema = &PropertySchema {
     default: Value::Null,
 };
 
-pub static TIMER_START: &PropertySchema = &PropertySchema {
+pub static TIMER_START: PropertySchema = PropertySchema {
     name: "Start",
     description: "Starts the timer when when it changes to `true`. If `Restartable` is set, repeated start signals will restart the timer, otherwise they are ignored until the countdown is completed.",
     kind: PropertyKind::Input,
@@ -31,7 +31,7 @@ pub static TIMER_START: &PropertySchema = &PropertySchema {
     default: Value::Null,
 };
 
-pub static TIMER_RESET: &PropertySchema = &PropertySchema {
+pub static TIMER_RESET: PropertySchema = PropertySchema {
     name: "Reset",
     description: "Stops the timer and keeps it from starting while true.",
     kind: PropertyKind::Input,
@@ -39,7 +39,7 @@ pub static TIMER_RESET: &PropertySchema = &PropertySchema {
     default: Value::Null,
 };
 
-pub static TIMER_ACTIVE: &PropertySchema = &PropertySchema {
+pub static TIMER_ACTIVE: PropertySchema = PropertySchema {
     name: "Active",
     description: "It's `true` while the timer is running, otherwise it's `false`.",
     kind: PropertyKind::Output,
@@ -47,7 +47,7 @@ pub static TIMER_ACTIVE: &PropertySchema = &PropertySchema {
     default: Value::Bool(false),
 };
 
-pub static TIMER_COMPLETE_AT: &PropertySchema = &PropertySchema {
+pub static TIMER_COMPLETE_AT: PropertySchema = PropertySchema {
     name: "CompleteAt",
     description: "Timestamp when the running countdown completes, `null` while the timer is not running.",
     kind: PropertyKind::State,
@@ -85,7 +85,7 @@ mod tests {
 
     #[test]
     fn test() {
-        let mut runtime = Runtime::new(vec![Component::new("Timer", TIMER_TYPE)]);
+        let mut runtime = Runtime::new(vec![Component::new("Timer", &TIMER_TYPE)]);
         runtime.set("Timer.Duration", Value::Int(1000));
         runtime.set("Timer.Start", Value::Bool(true));
 

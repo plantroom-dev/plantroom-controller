@@ -1,15 +1,15 @@
 use crate::engine::model::*;
 
-pub static CHANGE_DETECTOR_TYPE: &Type = &Type {
+pub static CHANGE_DETECTOR_TYPE: Type = Type {
     name: "ChangeDetector",
     description: "It outputs `true` for a step whenever the input changes. This way a change of a value can be used as a trigger, like starting a timer.",
     parent: None,
-    primary: Some(CHANGE_DETECTOR_OUTPUT),
-    properties: &[CHANGE_DETECTOR_INPUT, CHANGE_DETECTOR_OUTPUT],
+    primary: Some(&CHANGE_DETECTOR_OUTPUT),
+    properties: &[&CHANGE_DETECTOR_INPUT, &CHANGE_DETECTOR_OUTPUT],
     update,
 };
 
-pub static CHANGE_DETECTOR_INPUT: &PropertySchema = &PropertySchema {
+pub static CHANGE_DETECTOR_INPUT: PropertySchema = PropertySchema {
     name: "Input",
     description: "The value to watch.",
     kind: PropertyKind::Input,
@@ -17,7 +17,7 @@ pub static CHANGE_DETECTOR_INPUT: &PropertySchema = &PropertySchema {
     default: Value::Null,
 };
 
-pub static CHANGE_DETECTOR_OUTPUT: &PropertySchema = &PropertySchema {
+pub static CHANGE_DETECTOR_OUTPUT: PropertySchema = PropertySchema {
     name: "Output",
     description: "Becomes `true` for one step when `Input` changes, otherwise it's `false`.",
     kind: PropertyKind::Output,

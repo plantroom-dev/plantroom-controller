@@ -392,9 +392,9 @@ mod tests {
     #[test]
     fn pump_trace() {
         let mut runtime = Runtime::new(vec![
-            Component::new("Button", BUTTON_TYPE),
-            Component::new("Timer", TIMER_TYPE),
-            Component::new("Relay", VALUE_TYPE),
+            Component::new("Button", &BUTTON_TYPE),
+            Component::new("Timer", &TIMER_TYPE),
+            Component::new("Relay", &VALUE_TYPE),
         ]);
         runtime.set("Timer.Duration", Value::Int(120_000));
         runtime
@@ -435,9 +435,9 @@ mod tests {
     #[test]
     fn expressions_sample_together() {
         let mut runtime = Runtime::new(vec![
-            Component::new("Source", TOGGLE_TYPE),
-            Component::new("Mirror", VALUE_TYPE),
-            Component::new("Detector", CHANGE_DETECTOR_TYPE),
+            Component::new("Source", &TOGGLE_TYPE),
+            Component::new("Mirror", &VALUE_TYPE),
+            Component::new("Detector", &CHANGE_DETECTOR_TYPE),
         ]);
 
         runtime
@@ -476,9 +476,9 @@ mod tests {
     #[test]
     fn expression_chain() {
         let mut runtime = Runtime::new(vec![
-            Component::new("A", VALUE_TYPE),
-            Component::new("B", VALUE_TYPE),
-            Component::new("C", VALUE_TYPE),
+            Component::new("A", &VALUE_TYPE),
+            Component::new("B", &VALUE_TYPE),
+            Component::new("C", &VALUE_TYPE),
         ]);
         runtime
             .bind("A.Value", Expression::parse("1").unwrap())
@@ -497,7 +497,7 @@ mod tests {
 
     #[test]
     fn recursive_expression() {
-        let mut runtime = Runtime::new(vec![Component::new("A", VALUE_TYPE)]);
+        let mut runtime = Runtime::new(vec![Component::new("A", &VALUE_TYPE)]);
         runtime
             .bind("A.Value", Expression::parse("A == null ? 1 : A").unwrap())
             .unwrap();
@@ -510,7 +510,7 @@ mod tests {
 
     #[test]
     fn diverging_expression_is_disabled() {
-        let mut runtime = Runtime::new(vec![Component::new("A", VALUE_TYPE)]);
+        let mut runtime = Runtime::new(vec![Component::new("A", &VALUE_TYPE)]);
         runtime
             .bind(
                 "A.Value",
@@ -532,9 +532,9 @@ mod tests {
     #[test]
     fn transient_changes_should_not_set_changed() {
         let mut runtime = Runtime::new(vec![
-            Component::new("Toggle", TOGGLE_TYPE),
-            Component::new("Value", VALUE_TYPE),
-            Component::new("ChangeDetector", CHANGE_DETECTOR_TYPE),
+            Component::new("Toggle", &TOGGLE_TYPE),
+            Component::new("Value", &VALUE_TYPE),
+            Component::new("ChangeDetector", &CHANGE_DETECTOR_TYPE),
         ]);
 
         runtime

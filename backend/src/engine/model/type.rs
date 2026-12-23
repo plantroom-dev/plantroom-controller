@@ -11,7 +11,7 @@ pub struct Type {
     pub parent: Option<&'static Type>,
 
     /// The property a bare component reference (`Timer` instead of `Timer.Active`) refers to. Must be one of
-    /// `properties`; it is matched by pointer identity, so schemas must be `static` items, not `const`.
+    /// `properties`; it is matched by pointer identity, so schemas must be `static` items.
     pub primary: Option<&'static PropertySchema>,
 
     /// The component's properties. The order is the order of the slice passed to `update`.
