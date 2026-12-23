@@ -1,5 +1,7 @@
 use std::{error::Error, fmt::Display};
 
+use serde::Serialize;
+
 use super::*;
 
 #[derive(Debug)]
@@ -21,7 +23,8 @@ impl Display for ConversionError {
 
 impl Error for ConversionError {}
 
-#[derive(Clone, PartialEq, Debug)]
+#[derive(Clone, PartialEq, Debug, Serialize)]
+#[serde(untagged)]
 pub enum Value {
     Null,
     Bool(bool),

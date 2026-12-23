@@ -1,7 +1,9 @@
 use crate::engine::{builder, program::LoadError, runner::Runner};
 use clap::{Command, arg, value_parser};
 use std::{path::PathBuf, process::ExitCode};
+use tokio::net::TcpListener;
 
+mod api;
 mod engine;
 
 #[tokio::main(flavor = "current_thread")]
@@ -25,13 +27,21 @@ async fn run() -> Result<(), String> {
         )
         .arg(
             arg!(--ui <DIR> "Path to the UI directory with the compiled HTML, JS and CSS files.")
-                .value_parser(value_parser!(PathBuf)),
+                .value_parser(value_parser!(PathBuf))
+                .default_value("./www"),
         )
+        .arg(arg!(--addr <ADDR> "HTTP listen address.").default_value("127.0.0.1:5000"))
         .get_matches();
 
     let program = matches
         .get_one::<PathBuf>("program")
         .ok_or("Program argument missing.")?;
+    let ui = matches
+        .get_one::<PathBuf>("ui")
+        .ok_or("UI argument missing.")?;
+    let addr = matches
+        .get_one::<String>("addr")
+        .ok_or("Address argument missing.")?;
 
     let program_path = std::path::absolute(program).map_err(|err| {
         format!(
@@ -65,7 +75,16 @@ async fn run() -> Result<(), String> {
         program_path.display()
     );
 
-    let (runner, _handle) = Runner::new(runtime);
-    runner.run().await;
-    Ok(())
+    let listener = TcpListener::bind(addr)
+        .await
+        .map_err(|err| format!("Cannot listen on {addr}: {err}"))?;
+    eprintln!("Serving on http://{addr}");
+
+    let (runner, handle) = Runner::new(runtime);
+    tokio::select! {
+        () = runner.run() => Err("The runner stopped.".to_owned()),
+        result = axum::serve(listener, api::router(handle, ui)) => {
+            result.map_err(|err| format!("The HTTP server stopped: {err}"))
+        }
+    }
 }

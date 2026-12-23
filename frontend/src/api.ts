@@ -1,4 +1,4 @@
-export type PropertyKind = "input" | "output" | "config";
+export type PropertyKind = "input" | "output" | "config" | "state";
 
 export type PropertyType = "any" | "bool" | "int" | "real" | "string" | "list";
 
