@@ -11,6 +11,7 @@
       "args": ["--program", "local/program"],
       "preLaunchTask": "Vite",
       "internalConsoleOptions": "openOnSessionStart",
+      "console": "internalConsole",
       "serverReadyAction": {
         "pattern": "Serving on http://",
         "uriFormat": "http://localhost:3000",
