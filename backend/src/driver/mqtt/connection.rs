@@ -1,0 +1,230 @@
+use std::collections::BTreeMap;
+use std::io;
+use std::time::Duration;
+
+use rumqttc::{
+    AsyncClient, ConnectReturnCode, ConnectionError, Event, EventLoop, MqttOptions, Packet,
+    Publish, QoS, StateError, SubscribeReasonCode, matches, mqttbytes,
+};
+use tokio::net::lookup_host;
+use tokio::time::sleep;
+
+use crate::engine::component::*;
+use crate::engine::model::*;
+use crate::engine::runner::{RunnerHandle, Values};
+
+const REQUEST_CAPACITY: usize = 16;
+
+pub struct Connection {
+    pub id: String,
+    pub options: MqttOptions,
+    pub reconnect_interval: Duration,
+    pub inputs: Vec<Input>,
+    pub outputs: Vec<Output>,
+    pub runner: RunnerHandle,
+}
+
+pub struct Input {
+    pub id: String,
+    pub topic: String,
+    pub fields: Vec<Field>,
+}
+
+pub struct Output {
+    pub id: String,
+    pub topic: String,
+    pub qos: QoS,
+    pub retain: bool,
+    pub fields: Vec<Field>,
+}
+
+pub struct Field {
+    pub key: String,
+    pub property: String,
+}
+
+impl Connection {
+    pub async fn run(self) {
+        loop {
+            self.update(MQTT_STATUS_CONNECTING, None).await;
+
+            let (client, mut event_loop) = AsyncClient::new(self.options.clone(), REQUEST_CAPACITY);
+            event_loop
+                .network_options
+                .set_connection_timeout(self.reconnect_interval.as_secs());
+
+            let connected = match self.resolve().await {
+                Ok(()) => event_loop.poll().await,
+                Err(error) => Err(error.into()),
+            };
+            let error = match connected {
+                Ok(_) => {
+                    self.update(MQTT_STATUS_CONNECTED, Some(Value::Null)).await;
+                    tokio::select! {
+                        error = self.receive(&mut event_loop) => error,
+                        never = self.send(&client) => never,
+                    }
+                }
+                Err(error) => error,
+            };
+
+            eprintln!("MqttConnection {}: {error}", self.id);
+            let code = Value::String(error_code(&error).into());
+            self.update(MQTT_STATUS_DISCONNECTED, Some(code)).await;
+            sleep(self.reconnect_interval).await;
+        }
+    }
+
+    async fn resolve(&self) -> io::Result<()> {
+        let (host, port) = self.options.broker_address();
+        match lookup_host((host.as_str(), port)).await {
+            Ok(_) => Ok(()),
+            Err(error) => Err(io::Error::new(
+                error.kind(),
+                format!("could not resolve {host}: {error}"),
+            )),
+        }
+    }
+
+    async fn update(&self, status: &'static str, error: Option<Value>) {
+        let mut values = Values::from([(
+            format!("{}.{}", self.id, MQTT_CONNECTION_STATUS.name),
+            Value::String(status.into()),
+        )]);
+        if let Some(error) = error {
+            values.insert(format!("{}.{}", self.id, MQTT_CONNECTION_ERROR.name), error);
+        }
+
+        self.submit(values).await;
+    }
+
+    async fn submit(&self, values: Values) {
+        if let Err(error) = self.runner.submit(values).await {
+            eprintln!("MqttConnection {}: submit failed: {error:?}", self.id);
+        }
+    }
+
+    async fn receive(&self, event_loop: &mut EventLoop) -> ConnectionError {
+        loop {
+            match event_loop.poll().await {
+                Ok(Event::Incoming(Packet::Publish(message))) => self.handle_message(message).await,
+                Ok(Event::Incoming(Packet::SubAck(ack)))
+                    if ack.return_codes.contains(&SubscribeReasonCode::Failure) =>
+                {
+                    eprintln!(
+                        "MqttConnection {}: the broker rejected a subscription",
+                        self.id
+                    );
+                }
+                Ok(_) => {}
+                Err(error) => return error,
+            }
+        }
+    }
+
+    async fn handle_message(&self, message: Publish) {
+        let parsed: serde_json::Map<String, serde_json::Value> =
+            match serde_json::from_slice(&message.payload) {
+                Ok(parsed) => parsed,
+                Err(error) => {
+                    eprintln!("Invalid JSON arrived on {}: {error}", message.topic);
+                    return;
+                }
+            };
+
+        let values: Values = self
+            .inputs
+            .iter()
+            .filter(|input| matches(&message.topic, &input.topic))
+            .flat_map(|input| &input.fields)
+            .map(|field| (field.property.clone(), to_value(parsed.get(&field.key))))
+            .collect();
+        if !values.is_empty() {
+            self.submit(values).await;
+        }
+    }
+
+    async fn send(&self, client: &AsyncClient) -> ! {
+        for input in &self.inputs {
+            if let Err(error) = client.subscribe(&input.topic, QoS::AtMostOnce).await {
+                eprintln!(
+                    "MqttInput {}: subscribing to {} failed: {error}",
+                    input.id, input.topic
+                );
+            }
+        }
+
+        let ((), mut changes) = self.runner.subscribe(|_| ());
+        for output in &self.outputs {
+            self.publish(client, output).await;
+        }
+
+        loop {
+            let changes = changes.recv().await.ok();
+            for output in &self.outputs {
+                let changed = changes.as_ref().is_none_or(|changes| {
+                    let mut fields = output.fields.iter();
+                    fields.any(|field| changes.contains_key(&field.property))
+                });
+                if changed {
+                    self.publish(client, output).await;
+                }
+            }
+        }
+    }
+
+    async fn publish(&self, client: &AsyncClient, output: &Output) {
+        let payload = self.runner.read(|runtime| {
+            let values: BTreeMap<&str, &Value> = output
+                .fields
+                .iter()
+                .filter_map(|field| Some((field.key.as_str(), runtime.get(&field.property)?)))
+                .filter(|(_, value)| **value != Value::Null)
+                .collect();
+            serde_json::to_vec(&values).expect("values are always serializable")
+        });
+
+        if let Err(error) = client
+            .publish(&output.topic, output.qos, output.retain, payload)
+            .await
+        {
+            eprintln!(
+                "MqttOutput {}: publishing to {} failed: {error}",
+                output.id, output.topic
+            );
+        }
+    }
+}
+
+fn to_value(json: Option<&serde_json::Value>) -> Value {
+    match json {
+        Some(serde_json::Value::Bool(b)) => Value::Bool(*b),
+        Some(serde_json::Value::Number(n)) => match n.as_i64() {
+            Some(i) => Value::Int(i),
+            None => n.as_f64().map_or(Value::Null, Value::Real),
+        },
+        Some(serde_json::Value::String(s)) => Value::String(s.clone().into()),
+        _ => Value::Null,
+    }
+}
+
+fn error_code(error: &ConnectionError) -> &'static str {
+    match error {
+        ConnectionError::Io(_)
+        | ConnectionError::NetworkTimeout
+        | ConnectionError::FlushTimeout
+        | ConnectionError::MqttState(
+            StateError::Io(_)
+            | StateError::ConnectionAborted
+            | StateError::AwaitPingResp
+            | StateError::Deserialization(mqttbytes::Error::Io(_)),
+        ) => MQTT_ERROR_NETWORK,
+        ConnectionError::ConnectionRefused(ConnectReturnCode::BadUserNamePassword) => {
+            MQTT_ERROR_AUTHENTICATION
+        }
+        ConnectionError::ConnectionRefused(ConnectReturnCode::NotAuthorized) => {
+            MQTT_ERROR_AUTHORIZATION
+        }
+        _ => MQTT_ERROR_UNKNOWN,
+    }
+}

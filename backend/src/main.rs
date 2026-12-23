@@ -4,6 +4,7 @@ use std::{path::PathBuf, process::ExitCode};
 use tokio::net::TcpListener;
 
 mod api;
+mod driver;
 mod engine;
 
 #[tokio::main(flavor = "current_thread")]
@@ -81,6 +82,7 @@ async fn run() -> Result<(), String> {
     eprintln!("Serving on http://{addr}");
 
     let (runner, handle) = Runner::new(runtime);
+    driver::mqtt::start(&handle);
     tokio::select! {
         () = runner.run() => Err("The runner stopped.".to_owned()),
         result = axum::serve(listener, api::router(handle, ui)) => {
