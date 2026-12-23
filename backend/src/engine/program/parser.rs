@@ -24,39 +24,35 @@ pub fn load_dir(dir: &Path) -> Result<Vec<Module>, LoadError> {
         }
 
         let data = fs::read_to_string(&path)?;
-        let yaml = MarkedYaml::load_from_str(&data).map_err(|err| {
-            LoadError::ParserError(
-                path.clone(),
-                ParserError {
-                    line: err.marker().line(),
-                    col: err.marker().col() + 1,
-                    msg: err.info().to_owned(),
-                },
-            )
-        })?;
-
-        if yaml.is_empty() {
-            return Err(LoadError::ParserError(
-                path.clone(),
-                ParserError {
-                    line: 1,
-                    col: 1,
-                    msg: "No document in YAML file.".to_owned(),
-                },
-            ));
-        } else if yaml.len() > 1 {
-            return Err(LoadError::ParserError(
-                path.clone(),
-                ParserError::new(&yaml[1], "Multiple documents are not supported."),
-            ));
-        }
-
-        let module = parse_module(&path, &yaml[0])
-            .map_err(|err| LoadError::ParserError(path.clone(), err))?;
+        let module =
+            parse(&path, &data).map_err(|err| LoadError::ParserError(path.clone(), err))?;
         modules.push(module);
     }
 
     Ok(modules)
+}
+
+pub fn parse(path: &Path, source: &str) -> Result<Module, ParserError> {
+    let yaml = MarkedYaml::load_from_str(source).map_err(|err| ParserError {
+        line: err.marker().line(),
+        col: err.marker().col() + 1,
+        msg: err.info().to_owned(),
+    })?;
+
+    if yaml.is_empty() {
+        return Err(ParserError {
+            line: 1,
+            col: 1,
+            msg: "No document in YAML file.".to_owned(),
+        });
+    } else if yaml.len() > 1 {
+        return Err(ParserError::new(
+            &yaml[1],
+            "Multiple documents are not supported.",
+        ));
+    }
+
+    parse_module(path, &yaml[0])
 }
 
 fn parse_module(path: &Path, yaml: &MarkedYaml) -> Result<Module, ParserError> {

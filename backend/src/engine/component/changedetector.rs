@@ -1,7 +1,7 @@
 use crate::engine::model::*;
 
 pub static CHANGE_DETECTOR_TYPE: &Type = &Type {
-    name: "Change detector",
+    name: "ChangeDetector",
     description: "It outputs `true` for a step whenever the input changes. This way a change of a value can be used as a trigger, like starting a timer.",
     primary: Some(CHANGE_DETECTOR_OUTPUT),
     properties: &[CHANGE_DETECTOR_INPUT, CHANGE_DETECTOR_OUTPUT],

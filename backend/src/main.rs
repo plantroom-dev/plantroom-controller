@@ -1,11 +1,12 @@
-use crate::engine::program::LoadError;
+use crate::engine::{builder, program::LoadError, runner::Runner};
 use clap::{Command, arg, value_parser};
 use std::{path::PathBuf, process::ExitCode};
 
 mod engine;
 
-fn main() -> ExitCode {
-    match run() {
+#[tokio::main(flavor = "current_thread")]
+async fn main() -> ExitCode {
+    match run().await {
         Ok(()) => ExitCode::SUCCESS,
         Err(err) => {
             eprintln!("{err}");
@@ -14,7 +15,7 @@ fn main() -> ExitCode {
     }
 }
 
-fn run() -> Result<(), String> {
+async fn run() -> Result<(), String> {
     let matches = Command::new("Plantroom Controller")
         .version(env!("CARGO_PKG_VERSION"))
         .arg(
@@ -40,7 +41,7 @@ fn run() -> Result<(), String> {
         )
     })?;
 
-    let program = engine::program::load_dir(&program_path).map_err(|err| match err {
+    let modules = engine::program::load_dir(&program_path).map_err(|err| match err {
         LoadError::NotFound => format!(
             "The program directory doesn't exist: {}",
             program_path.display()
@@ -56,6 +57,15 @@ fn run() -> Result<(), String> {
         }
     })?;
 
-    dbg!(program);
+    let runtime =
+        builder::build(&modules).map_err(|err| format!("Failed to build the program: {err}"))?;
+    eprintln!(
+        "Loaded {} program files from {}",
+        modules.len(),
+        program_path.display()
+    );
+
+    let (runner, _handle) = Runner::new(runtime);
+    runner.run().await;
     Ok(())
 }

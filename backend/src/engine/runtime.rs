@@ -1,6 +1,7 @@
 #![allow(dead_code)]
 
 use std::collections::{HashMap, HashSet};
+use std::fmt;
 use std::ops::{Index, IndexMut, Range};
 
 use crate::engine::model::*;
@@ -21,6 +22,17 @@ pub enum BindError {
     UnknownReference(String),
     NotAnInput(String),
     AlreadyBound(String),
+}
+
+impl fmt::Display for BindError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            BindError::UnknownProperty(path) => write!(f, "unknown property {path:?}"),
+            BindError::UnknownReference(path) => write!(f, "unknown reference {path:?}"),
+            BindError::NotAnInput(path) => write!(f, "{path:?} is not an input"),
+            BindError::AlreadyBound(path) => write!(f, "{path:?} already has an expression"),
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -210,6 +222,15 @@ impl Runtime {
                 continue;
             }
 
+            let value = value
+                .convert(property.schema().data_type)
+                .unwrap_or_else(|err| {
+                    errors.push(RuntimeError::SetFailed(format!(
+                        "Input error at {path}: {err}"
+                    )));
+                    Value::Null
+                });
+
             property.set(value);
             if !property.changed() {
                 continue;
@@ -261,6 +282,15 @@ impl Runtime {
             // Apply pending expression results.
             for (property_index, value) in self.pending.drain(..) {
                 let property = &mut self.properties[property_index];
+                let value = value
+                    .convert(property.schema().data_type)
+                    .unwrap_or_else(|err| {
+                        errors.push(RuntimeError::SetFailed(format!(
+                            "Expression error at {}: {}",
+                            self.property_info[property_index].path, err
+                        )));
+                        Value::Null
+                    });
 
                 // We're not relying on the changed flag here, because a recursive expression flips it to true and then
                 // it has to reevaluate itself again. We have to check if the value changes in this iteration, otherwise
@@ -326,6 +356,19 @@ impl Runtime {
         };
 
         (next, errors)
+    }
+
+    pub fn components(&self) -> impl Iterator<Item = (&Component, &[Property])> {
+        self.components
+            .iter()
+            .zip(&self.component_info)
+            .map(|(component, info)| (component, &self.properties[info.properties.clone()]))
+    }
+
+    pub fn schema(&self, path: &str) -> Option<&'static PropertySchema> {
+        self.lookup
+            .get(path)
+            .map(|&property_index| self.properties[property_index].schema())
     }
 
     pub fn get(&self, path: &str) -> Option<&Value> {
