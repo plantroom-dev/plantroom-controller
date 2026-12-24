@@ -8,7 +8,6 @@ pub const MQTT_STATUS_CONNECTED: &str = "Connected";
 
 pub const MQTT_ERROR_NETWORK: &str = "Network";
 pub const MQTT_ERROR_AUTHENTICATION: &str = "Authentication";
-pub const MQTT_ERROR_AUTHORIZATION: &str = "Authorization";
 pub const MQTT_ERROR_UNKNOWN: &str = "Unknown";
 
 pub static MQTT_CONNECTION_TYPE: Type = Type {
@@ -78,7 +77,7 @@ pub static MQTT_CONNECTION_STATUS: PropertySchema = PropertySchema {
 
 pub static MQTT_CONNECTION_ERROR: PropertySchema = PropertySchema {
     name: "Error",
-    description: "An error code that describes the reason when the connection failed. Cleared when the connection recovers. Can be one of: Network, Authentication, Authorization, Unknown.",
+    description: "An error code that describes the reason when the connection failed. Cleared when the connection recovers. Can be one of: Network, Authentication, Unknown.",
     kind: PropertyKind::Output,
     data_type: PropertyType::String,
     default: Value::Null,

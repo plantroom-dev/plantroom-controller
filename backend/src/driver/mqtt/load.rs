@@ -1,16 +1,13 @@
 use std::hash::{BuildHasher, RandomState};
 use std::time::Duration;
 
-use rumqttc::{MqttOptions, QoS};
+use rumqttc::QoS;
 
 use super::*;
 use crate::engine::component::*;
 use crate::engine::model::*;
 use crate::engine::runner::RunnerHandle;
 use crate::engine::runtime::Runtime;
-
-const KEEP_ALIVE: Duration = Duration::from_secs(30);
-const MAX_PACKET_SIZE: usize = 1024 * 1024;
 
 pub fn load(runtime: &Runtime, runner: &RunnerHandle) -> Vec<Connection> {
     let mut connections = Vec::new();
@@ -26,27 +23,23 @@ pub fn load(runtime: &Runtime, runner: &RunnerHandle) -> Vec<Connection> {
             continue;
         };
 
-        let mut options = MqttOptions::new(
-            format!(
-                "plantroom-controller-{:016x}",
-                RandomState::new().hash_one(id)
-            ),
-            find(properties, &MQTT_CONNECTION_ADDRESS).string(),
-            port,
-        );
-        options.set_keep_alive(KEEP_ALIVE);
-        options.set_max_packet_size(MAX_PACKET_SIZE, MAX_PACKET_SIZE);
-
-        let username = find(properties, &MQTT_CONNECTION_USERNAME).string();
-        if !username.is_empty() {
-            let password = find(properties, &MQTT_CONNECTION_PASSWORD).string();
-            options.set_credentials(username, password);
-        }
-
         let reconnect_interval = find(properties, &MQTT_CONNECTION_RECONNECT_INTERVAL).int();
         connections.push(Connection {
             id: id.to_owned(),
-            options,
+            client_id: format!(
+                "plantroom-controller-{:016x}",
+                RandomState::new().hash_one(id)
+            ),
+            address: find(properties, &MQTT_CONNECTION_ADDRESS)
+                .string()
+                .to_owned(),
+            port,
+            username: find(properties, &MQTT_CONNECTION_USERNAME)
+                .string()
+                .to_owned(),
+            password: find(properties, &MQTT_CONNECTION_PASSWORD)
+                .string()
+                .to_owned(),
             reconnect_interval: Duration::from_millis(reconnect_interval.max(1000) as u64),
             inputs: Vec::new(),
             outputs: Vec::new(),

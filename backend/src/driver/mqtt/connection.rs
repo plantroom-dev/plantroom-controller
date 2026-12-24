@@ -1,23 +1,30 @@
 use std::collections::BTreeMap;
 use std::io;
+use std::net::IpAddr;
 use std::time::Duration;
 
 use rumqttc::{
     AsyncClient, ConnectReturnCode, ConnectionError, Event, EventLoop, MqttOptions, Packet,
     Publish, QoS, StateError, SubscribeReasonCode, matches, mqttbytes,
 };
-use tokio::net::lookup_host;
 use tokio::time::sleep;
 
+use crate::driver::dns;
 use crate::engine::component::*;
 use crate::engine::model::*;
 use crate::engine::runner::{RunnerHandle, Values};
 
+const KEEP_ALIVE: Duration = Duration::from_secs(30);
+const MAX_PACKET_SIZE: usize = 1024 * 1024;
 const REQUEST_CAPACITY: usize = 16;
 
 pub struct Connection {
     pub id: String,
-    pub options: MqttOptions,
+    pub client_id: String,
+    pub address: String,
+    pub port: u16,
+    pub username: String,
+    pub password: String,
     pub reconnect_interval: Duration,
     pub inputs: Vec<Input>,
     pub outputs: Vec<Output>,
@@ -48,42 +55,67 @@ impl Connection {
         loop {
             self.update(MQTT_STATUS_CONNECTING, None).await;
 
-            let (client, mut event_loop) = AsyncClient::new(self.options.clone(), REQUEST_CAPACITY);
-            event_loop
-                .network_options
-                .set_connection_timeout(self.reconnect_interval.as_secs());
-
-            let connected = match self.resolve().await {
-                Ok(()) => event_loop.poll().await,
-                Err(error) => Err(error.into()),
-            };
-            let error = match connected {
-                Ok(_) => {
-                    self.update(MQTT_STATUS_CONNECTED, Some(Value::Null)).await;
-                    tokio::select! {
-                        error = self.receive(&mut event_loop) => error,
-                        never = self.send(&client) => never,
-                    }
-                }
-                Err(error) => error,
-            };
-
-            eprintln!("MqttConnection {}: {error}", self.id);
+            let error = self.connect().await;
             let code = Value::String(error_code(&error).into());
             self.update(MQTT_STATUS_DISCONNECTED, Some(code)).await;
             sleep(self.reconnect_interval).await;
         }
     }
 
-    async fn resolve(&self) -> io::Result<()> {
-        let (host, port) = self.options.broker_address();
-        match lookup_host((host.as_str(), port)).await {
-            Ok(_) => Ok(()),
-            Err(error) => Err(io::Error::new(
-                error.kind(),
-                format!("could not resolve {host}: {error}"),
-            )),
+    async fn connect(&self) -> ConnectionError {
+        let Some(addresses) = dns::resolve(&self.address).await else {
+            eprintln!(
+                "MqttConnection {}: Connecting to '{}' failed (could not resolve)",
+                self.id, self.address
+            );
+            return io::Error::from(io::ErrorKind::NotFound).into();
+        };
+
+        let mut last_error = io::Error::from(io::ErrorKind::NotFound).into();
+        for address in addresses {
+            let (client, mut event_loop) = self.create_client(address);
+            match event_loop.poll().await {
+                Ok(_) => return self.communicate(client, event_loop).await,
+                Err(error) => {
+                    eprintln!(
+                        "MqttConnection {}: Connecting to {address} failed ({error})",
+                        self.id
+                    );
+                    if matches!(error, ConnectionError::ConnectionRefused(_)) {
+                        return error;
+                    }
+
+                    last_error = error;
+                }
+            }
         }
+
+        last_error
+    }
+
+    fn create_client(&self, address: IpAddr) -> (AsyncClient, EventLoop) {
+        let mut options = MqttOptions::new(&self.client_id, address.to_string(), self.port);
+        options.set_keep_alive(KEEP_ALIVE);
+        options.set_max_packet_size(MAX_PACKET_SIZE, MAX_PACKET_SIZE);
+        if !self.username.is_empty() {
+            options.set_credentials(&self.username, &self.password);
+        }
+
+        let (client, mut event_loop) = AsyncClient::new(options, REQUEST_CAPACITY);
+        event_loop
+            .network_options
+            .set_connection_timeout(self.reconnect_interval.as_secs());
+        (client, event_loop)
+    }
+
+    async fn communicate(&self, client: AsyncClient, mut event_loop: EventLoop) -> ConnectionError {
+        self.update(MQTT_STATUS_CONNECTED, Some(Value::Null)).await;
+        let error = tokio::select! {
+            error = self.receive(&mut event_loop) => error,
+            never = self.send(&client) => never,
+        };
+        eprintln!("MqttConnection {}: Connection lost ({error})", self.id);
+        error
     }
 
     async fn update(&self, status: &'static str, error: Option<Value>) {
@@ -100,7 +132,7 @@ impl Connection {
 
     async fn submit(&self, values: Values) {
         if let Err(error) = self.runner.submit(values).await {
-            eprintln!("MqttConnection {}: submit failed: {error:?}", self.id);
+            eprintln!("MqttConnection {}: Submit failed ({error:?})", self.id);
         }
     }
 
@@ -112,7 +144,7 @@ impl Connection {
                     if ack.return_codes.contains(&SubscribeReasonCode::Failure) =>
                 {
                     eprintln!(
-                        "MqttConnection {}: the broker rejected a subscription",
+                        "MqttConnection {}: The broker rejected a subscription",
                         self.id
                     );
                 }
@@ -127,7 +159,10 @@ impl Connection {
             match serde_json::from_slice(&message.payload) {
                 Ok(parsed) => parsed,
                 Err(error) => {
-                    eprintln!("Invalid JSON arrived on {}: {error}", message.topic);
+                    eprintln!(
+                        "MqttConnection {}: Invalid JSON arrived on {} ({error})",
+                        self.id, message.topic
+                    );
                     return;
                 }
             };
@@ -148,7 +183,7 @@ impl Connection {
         for input in &self.inputs {
             if let Err(error) = client.subscribe(&input.topic, QoS::AtMostOnce).await {
                 eprintln!(
-                    "MqttInput {}: subscribing to {} failed: {error}",
+                    "MqttInput {}: Subscribing to {} failed ({error})",
                     input.id, input.topic
                 );
             }
@@ -189,7 +224,7 @@ impl Connection {
             .await
         {
             eprintln!(
-                "MqttOutput {}: publishing to {} failed: {error}",
+                "MqttOutput {}: Publishing to {} failed ({error})",
                 output.id, output.topic
             );
         }
@@ -219,12 +254,11 @@ fn error_code(error: &ConnectionError) -> &'static str {
             | StateError::AwaitPingResp
             | StateError::Deserialization(mqttbytes::Error::Io(_)),
         ) => MQTT_ERROR_NETWORK,
-        ConnectionError::ConnectionRefused(ConnectReturnCode::BadUserNamePassword) => {
-            MQTT_ERROR_AUTHENTICATION
-        }
-        ConnectionError::ConnectionRefused(ConnectReturnCode::NotAuthorized) => {
-            MQTT_ERROR_AUTHORIZATION
-        }
+        // Mosquitto sends NotAuthorized for a wrong password. BadUserNamePassword is covered for other MQTT servers.
+        // Actual authorization issues cannot be detected during connection.
+        ConnectionError::ConnectionRefused(
+            ConnectReturnCode::BadUserNamePassword | ConnectReturnCode::NotAuthorized,
+        ) => MQTT_ERROR_AUTHENTICATION,
         _ => MQTT_ERROR_UNKNOWN,
     }
 }
