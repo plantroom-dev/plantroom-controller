@@ -107,6 +107,13 @@ mod tests {
             ("false!=null", Value::Bool(true)),
             ("null<=2", Value::Bool(false)),
             (r#"-"a""#, Value::Null),
+            ("null ?? 1", Value::Int(1)),
+            ("0 ?? 1", Value::Int(0)),
+            ("false ?? true", Value::Bool(false)),
+            ("null ?? null ?? 3", Value::Int(3)),
+            ("null + 1 ?? 5", Value::Int(5)),
+            ("null ?? true ? 1 : 2", Value::Int(1)),
+            ("true ? null ?? 1 : 2", Value::Int(1)),
         ];
         for (source, want) in cases {
             assert_eq!(eval(source), want, "{source:?}");
@@ -124,6 +131,7 @@ mod tests {
             (r#""é"#, 3, "expected closing quote"),
             ("true ? 1 :", 10, "expected expression"),
             ("true ? 1", 8, "expected ':' after true branch"),
+            ("1 ??", 4, "expected expression"),
             ("(1", 2, "expected closing ')'"),
             ("1 2", 2, "expected end of expression"),
             ("*", 0, "expected name or literal"),

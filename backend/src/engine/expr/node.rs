@@ -7,6 +7,7 @@ pub(super) enum Node {
     Reference(usize),
     Unary(UnaryOp, Box<Node>),
     Binary(BinaryOp, Box<Node>, Box<Node>),
+    Coalesce(Box<Node>, Box<Node>),
     Conditional(Box<Node>, Box<Node>, Box<Node>),
 }
 
@@ -16,6 +17,10 @@ impl Node {
             Node::Literal(value) => value.clone(),
             Node::Reference(index) => resolve(*index).clone(),
             Node::Unary(op, a) => op.apply(a.eval(resolve)),
+            Node::Coalesce(a, b) => match a.eval(resolve) {
+                Value::Null => b.eval(resolve),
+                value => value,
+            },
             Node::Conditional(condition, yes, no) => {
                 if condition.eval(resolve).truthy() {
                     yes.eval(resolve)

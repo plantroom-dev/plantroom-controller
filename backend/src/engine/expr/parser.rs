@@ -95,7 +95,7 @@ impl Parser<'_> {
     }
 
     fn expression(&mut self) -> Result<Node> {
-        let condition = self.binary(0)?;
+        let condition = self.coalesce()?;
         self.whitespace();
         if !self.take(b'?') {
             return Ok(condition);
@@ -112,6 +112,16 @@ impl Parser<'_> {
             Box::new(yes),
             Box::new(no),
         ))
+    }
+
+    fn coalesce(&mut self) -> Result<Node> {
+        let left = self.binary(0)?;
+        if self.operator(&[("??", ())]).is_none() {
+            return Ok(left);
+        }
+
+        let right = self.coalesce()?;
+        Ok(Node::Coalesce(Box::new(left), Box::new(right)))
     }
 
     fn binary(&mut self, level: usize) -> Result<Node> {
