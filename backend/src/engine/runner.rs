@@ -4,6 +4,7 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+use log::{error, trace};
 use tokio::sync::{broadcast, mpsc};
 use tokio::time::sleep;
 
@@ -86,20 +87,20 @@ impl Runner {
         let mut changes = Values::new();
 
         if now >= due {
-            eprintln!("Scheduled update at {now}:");
+            trace!("Scheduled update at {now}:");
             due = settle(&mut runtime, now, &mut changes);
         }
 
         if let Some(input) = input {
-            eprintln!("Input at {now}:");
+            trace!("Input at {now}:");
             for (path, value) in &input {
-                eprintln!("  {path} = {value:?}");
+                trace!("  {path} = {value:?}");
             }
 
             let input = input.iter().map(|(p, v)| (p.as_str(), v.clone())).collect();
             let (changed, errors) = runtime.apply(now, &mut changes, input);
             for error in errors {
-                eprintln!("  Runtime error: {error:?}");
+                error!("Runtime error: {error:?}");
             }
 
             if changed {
@@ -112,7 +113,7 @@ impl Runner {
         }
 
         if due != i64::MAX {
-            eprintln!("  Next update due in {} ms", due - now);
+            trace!("  Next update due in {} ms", due - now);
         }
 
         due
@@ -155,14 +156,14 @@ fn settle(runtime: &mut Runtime, now: i64, changes: &mut Values) -> i64 {
     for _ in 0..MAX_STEPS {
         let mut step_changes = Values::new();
         let (due, errors) = runtime.step(now, &mut step_changes);
-        if !errors.is_empty() || !step_changes.is_empty() {
-            eprintln!("  Step:");
-            for error in errors {
-                eprintln!("    Runtime error: {error:?}");
-            }
+        for error in errors {
+            error!("Runtime error: {error:?}");
+        }
 
+        if !step_changes.is_empty() {
+            trace!("  Step:");
             for (path, value) in step_changes {
-                eprintln!("    {path} = {value:?}");
+                trace!("    {path} = {value:?}");
                 changes.insert(path, value);
             }
         }
@@ -172,7 +173,7 @@ fn settle(runtime: &mut Runtime, now: i64, changes: &mut Values) -> i64 {
         }
     }
 
-    eprintln!("  Runtime error: The program did not settle in {MAX_STEPS} steps.");
+    error!("Runtime error: The program did not settle in {MAX_STEPS} steps.");
     now + UNSETTLED_DELAY
 }
 

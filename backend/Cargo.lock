@@ -530,6 +530,8 @@ version = "0.1.0"
 dependencies = [
  "axum",
  "clap",
+ "libc",
+ "log",
  "rumqttc",
  "saphyr",
  "serde",

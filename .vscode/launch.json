@@ -8,7 +8,7 @@
       "cargo": {
         "args": ["build", "--manifest-path=backend/Cargo.toml"]
       },
-      "args": ["--program", "local/program"],
+      "args": ["--program", "local/program", "-vv"],
       "preLaunchTask": "Vite",
       "internalConsoleOptions": "openOnSessionStart",
       "console": "internalConsole",

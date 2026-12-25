@@ -3,6 +3,7 @@ use std::io;
 use std::net::IpAddr;
 use std::time::Duration;
 
+use log::{error, info, warn};
 use rumqttc::{
     AsyncClient, ConnectReturnCode, ConnectionError, Event, EventLoop, MqttOptions, Packet,
     Publish, QoS, StateError, SubscribeReasonCode, matches, mqttbytes,
@@ -64,7 +65,7 @@ impl Connection {
 
     async fn connect(&self) -> ConnectionError {
         let Some(addresses) = dns::resolve(&self.address).await else {
-            eprintln!(
+            warn!(
                 "MqttConnection {}: Connecting to '{}' failed (could not resolve)",
                 self.id, self.address
             );
@@ -77,7 +78,7 @@ impl Connection {
             match event_loop.poll().await {
                 Ok(_) => return self.communicate(client, event_loop).await,
                 Err(error) => {
-                    eprintln!(
+                    warn!(
                         "MqttConnection {}: Connecting to {address} failed ({error})",
                         self.id
                     );
@@ -109,12 +110,13 @@ impl Connection {
     }
 
     async fn communicate(&self, client: AsyncClient, mut event_loop: EventLoop) -> ConnectionError {
+        info!("MqttConnection {}: Connected", self.id);
         self.update(MQTT_STATUS_CONNECTED, Some(Value::Null)).await;
         let error = tokio::select! {
             error = self.receive(&mut event_loop) => error,
             never = self.send(&client) => never,
         };
-        eprintln!("MqttConnection {}: Connection lost ({error})", self.id);
+        warn!("MqttConnection {}: Connection lost ({error})", self.id);
         error
     }
 
@@ -132,7 +134,7 @@ impl Connection {
 
     async fn submit(&self, values: Values) {
         if let Err(error) = self.runner.submit(values).await {
-            eprintln!("MqttConnection {}: Submit failed ({error:?})", self.id);
+            error!("MqttConnection {}: Submit failed ({error:?})", self.id);
         }
     }
 
@@ -143,7 +145,7 @@ impl Connection {
                 Ok(Event::Incoming(Packet::SubAck(ack)))
                     if ack.return_codes.contains(&SubscribeReasonCode::Failure) =>
                 {
-                    eprintln!(
+                    error!(
                         "MqttConnection {}: The broker rejected a subscription",
                         self.id
                     );
@@ -159,7 +161,7 @@ impl Connection {
             match serde_json::from_slice(&message.payload) {
                 Ok(parsed) => parsed,
                 Err(error) => {
-                    eprintln!(
+                    warn!(
                         "MqttConnection {}: Invalid JSON arrived on {} ({error})",
                         self.id, message.topic
                     );
@@ -182,7 +184,7 @@ impl Connection {
     async fn send(&self, client: &AsyncClient) -> ! {
         for input in &self.inputs {
             if let Err(error) = client.subscribe(&input.topic, QoS::AtMostOnce).await {
-                eprintln!(
+                error!(
                     "MqttInput {}: Subscribing to {} failed ({error})",
                     input.id, input.topic
                 );
@@ -223,7 +225,7 @@ impl Connection {
             .publish(&output.topic, output.qos, output.retain, payload)
             .await
         {
-            eprintln!(
+            error!(
                 "MqttOutput {}: Publishing to {} failed ({error})",
                 output.id, output.topic
             );

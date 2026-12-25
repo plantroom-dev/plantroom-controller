@@ -17,6 +17,7 @@ use std::io;
 use std::net::{IpAddr, Ipv4Addr};
 use std::time::{Duration, Instant};
 
+use log::debug;
 use tokio::net::{UdpSocket, lookup_host};
 use tokio::time::timeout;
 
@@ -35,34 +36,37 @@ pub async fn resolve(host: &str) -> Option<Vec<IpAddr>> {
     match lookup_host((host, 0)).await {
         Ok(addresses) => {
             let addresses: Vec<IpAddr> = addresses.map(|address| address.ip()).collect();
-            eprintln!(
-                "DNS: The system resolved '{host}' in {:.1?}: {addresses:?}",
+            debug!(
+                "The system resolved '{host}' in {:.1?}: {addresses:?}",
                 started_at.elapsed()
             );
             return Some(addresses);
         }
-        Err(error) => eprintln!(
-            "DNS: The system could not resolve '{host}' after {:.1?} ({error})",
+        Err(error) => debug!(
+            "The system could not resolve '{host}' after {:.1?} ({error})",
             started_at.elapsed()
         ),
     }
 
-    if !host.rsplit_once('.').is_some_and(|(_, suffix)| suffix.eq_ignore_ascii_case("local")) {
+    if !host
+        .rsplit_once('.')
+        .is_some_and(|(_, suffix)| suffix.eq_ignore_ascii_case("local"))
+    {
         return None;
     }
 
     let started_at = Instant::now();
     match lookup_mdns(host).await {
         Ok(addresses) => {
-            eprintln!(
-                "DNS: Direct mDNS resolved '{host}' in {:.1?}: {addresses:?}",
+            debug!(
+                "Direct mDNS resolved '{host}' in {:.1?}: {addresses:?}",
                 started_at.elapsed()
             );
             Some(addresses)
         }
         Err(error) => {
-            eprintln!(
-                "DNS: Direct mDNS could not resolve '{host}' after {:.1?} ({error})",
+            debug!(
+                "Direct mDNS could not resolve '{host}' after {:.1?} ({error})",
                 started_at.elapsed()
             );
             None

@@ -1,6 +1,7 @@
 use std::hash::{BuildHasher, RandomState};
 use std::time::Duration;
 
+use log::error;
 use rumqttc::QoS;
 
 use super::*;
@@ -19,7 +20,7 @@ pub fn load(runtime: &Runtime, runner: &RunnerHandle) -> Vec<Connection> {
         let id = component.id();
         let port = find(properties, &MQTT_CONNECTION_PORT).int();
         let Ok(port) = u16::try_from(port) else {
-            eprintln!("MqttConnection {id}: invalid port {port}, skipping");
+            error!("MqttConnection {id}: invalid port {port}, skipping");
             continue;
         };
 
@@ -101,13 +102,13 @@ fn resolve<'a>(
     topic: &str,
 ) -> Option<&'a mut Connection> {
     if topic.is_empty() {
-        eprintln!("{type_name} {id}: missing topic, skipping");
+        error!("{type_name} {id}: missing topic, skipping");
         return None;
     }
 
     let connection_index = connections.iter().position(|c| c.id == connection);
     if connection_index.is_none() {
-        eprintln!("{type_name} {id}: unknown connection {connection:?}, skipping");
+        error!("{type_name} {id}: unknown connection {connection:?}, skipping");
     }
 
     connection_index.map(|i| &mut connections[i])
@@ -127,7 +128,7 @@ fn load_fields(
 
         let key = find(properties, path).string();
         if key.is_empty() {
-            eprintln!(
+            error!(
                 "{} {}: missing path, skipping",
                 component.component_type().name,
                 component.id()

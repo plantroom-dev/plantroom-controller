@@ -1,18 +1,20 @@
 use crate::engine::{builder, program::LoadError, runner::Runner};
 use clap::{Command, arg, value_parser};
+use log::{error, info};
 use std::{path::PathBuf, process::ExitCode};
 use tokio::net::TcpListener;
 
 mod api;
 mod driver;
 mod engine;
+mod logging;
 
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> ExitCode {
     match run().await {
         Ok(()) => ExitCode::SUCCESS,
         Err(err) => {
-            eprintln!("{err}");
+            error!("{err}");
             ExitCode::FAILURE
         }
     }
@@ -32,7 +34,10 @@ async fn run() -> Result<(), String> {
                 .default_value("./www"),
         )
         .arg(arg!(--addr <ADDR> "HTTP listen address.").default_value("127.0.0.1:5000"))
+        .arg(arg!(-v --verbose ... "Show debug logs or trace logs when used twice."))
         .get_matches();
+
+    logging::init(matches.get_count("verbose"));
 
     let program = matches
         .get_one::<PathBuf>("program")
@@ -70,7 +75,7 @@ async fn run() -> Result<(), String> {
 
     let runtime =
         builder::build(&modules).map_err(|err| format!("Failed to build the program: {err}"))?;
-    eprintln!(
+    info!(
         "Loaded {} program files from {}",
         modules.len(),
         program_path.display()
@@ -79,7 +84,7 @@ async fn run() -> Result<(), String> {
     let listener = TcpListener::bind(addr)
         .await
         .map_err(|err| format!("Cannot listen on {addr}: {err}"))?;
-    eprintln!("Serving on http://{addr}");
+    info!("Serving on http://{addr}");
 
     let (runner, handle) = Runner::new(runtime);
     driver::mqtt::start(&handle);
