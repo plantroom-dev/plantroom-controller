@@ -1,3 +1,4 @@
+use crate::api::UiReader;
 use crate::engine::{builder, program::LoadError, runner::Runner};
 use clap::{Command, arg, value_parser};
 use log::{error, info};
@@ -29,9 +30,9 @@ async fn run() -> Result<(), String> {
                 .default_value("./program"),
         )
         .arg(
-            arg!(--ui <DIR> "Path to the UI directory with the compiled HTML, JS and CSS files.")
+            arg!(--ui <DIR> "Path to the UI directory. Release builds use the embedded UI by default.")
                 .value_parser(value_parser!(PathBuf))
-                .default_value("./www"),
+                .required(false),
         )
         .arg(arg!(--addr <ADDR> "HTTP listen address.").default_value("127.0.0.1:5000"))
         .arg(arg!(-v --verbose ... "Show debug logs or trace logs when used twice."))
@@ -42,9 +43,10 @@ async fn run() -> Result<(), String> {
     let program = matches
         .get_one::<PathBuf>("program")
         .ok_or("Program argument missing.")?;
-    let ui = matches
-        .get_one::<PathBuf>("ui")
-        .ok_or("UI argument missing.")?;
+    let ui = match matches.get_one::<PathBuf>("ui") {
+        Some(dir) => UiReader::Directory(dir.clone()),
+        None => UiReader::Embedded,
+    };
     let addr = matches
         .get_one::<String>("addr")
         .ok_or("Address argument missing.")?;

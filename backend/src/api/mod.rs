@@ -4,16 +4,15 @@ mod events;
 mod state;
 mod ui;
 
-use std::path::Path;
-
 use axum::Router;
 use axum::http::StatusCode;
 use axum::routing::{get, post};
 
 use crate::engine::runner::RunnerHandle;
 use common::error;
+pub use ui::UiReader;
 
-pub fn router(runner: RunnerHandle, ui_dir: &Path) -> Router {
+pub fn router(runner: RunnerHandle, ui_reader: UiReader) -> Router {
     let api = Router::new()
         .route("/state", get(state::get_state))
         .route("/events", get(events::get_events))
@@ -29,7 +28,7 @@ pub fn router(runner: RunnerHandle, ui_dir: &Path) -> Router {
         .fallback(async || error(StatusCode::NOT_FOUND, "not found"))
         .with_state(runner);
 
-    let ui = get(ui::get_ui).with_state(ui_dir.to_owned());
+    let ui = get(ui::get_ui).with_state(ui_reader);
 
     Router::new().nest("/api", api).fallback_service(ui)
 }

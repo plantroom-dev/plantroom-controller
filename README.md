@@ -36,5 +36,6 @@ This project uses Rust, Node.js, npm and Make. The Makefile provides the followi
 - `make test` runs the Rust unit tests.
 - `make run` builds everything and runs the controller. The full application will be available at http://localhost:5000. It runs `npm ci` and rebuilds the frontend if a source file has changed since the last time.
 - `make vite` starts the Vite dev server at http://localhost:3000 with hot-reload. It runs `npm ci` if necessary, but it doesn't start the backend. You have to run `make run` separately for that.
+- `make release` builds a statically linked release build with the frontend embedded.
 
 In VS Code there are two launch configurations. **Debug Rust** starts the Vite dev server, launches the Rust debugger (requires [CodeLLDB](https://marketplace.visualstudio.com/items?itemName=vadimcn.vscode-lldb)) and opens http://localhost:3000 in the browser with hot-reload. **Debug Chrome** can be used when you have to debug the JS code. It also starts the Vite dev server if needed, but it doesn't start the backend.
