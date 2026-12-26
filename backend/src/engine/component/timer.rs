@@ -12,6 +12,7 @@ pub static TIMER_TYPE: Type = Type {
         &TIMER_ACTIVE,
         &TIMER_COMPLETE_AT,
     ],
+    initialize: None,
     update,
 };
 

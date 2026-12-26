@@ -56,6 +56,7 @@ pub fn build(modules: &[Module]) -> Result<Runtime, BuildError> {
         set_properties(&mut runtime, &module.path, &module.components)?;
     }
 
+    runtime.initialize();
     Ok(runtime)
 }
 

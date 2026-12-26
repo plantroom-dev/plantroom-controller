@@ -6,6 +6,7 @@ pub static MQTT_INPUT_TYPE: Type = Type {
     parent: None,
     primary: None,
     properties: &[&MQTT_INPUT_CONNECTION, &MQTT_INPUT_TOPIC],
+    initialize: None,
     update,
 };
 
@@ -31,6 +32,7 @@ pub static MQTT_INPUT_FIELD_TYPE: Type = Type {
     parent: Some(&MQTT_INPUT_TYPE),
     primary: Some(&MQTT_INPUT_FIELD_VALUE),
     properties: &[&MQTT_INPUT_FIELD_PATH, &MQTT_INPUT_FIELD_VALUE],
+    initialize: None,
     update,
 };
 

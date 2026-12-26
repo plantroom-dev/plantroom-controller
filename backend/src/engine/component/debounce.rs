@@ -11,6 +11,7 @@ pub static DEBOUNCE_TYPE: Type = Type {
         &DEBOUNCE_OUTPUT,
         &DEBOUNCE_UPDATE_AT,
     ],
+    initialize: None,
     update,
 };
 

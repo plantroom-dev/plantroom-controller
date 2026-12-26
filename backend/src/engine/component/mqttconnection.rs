@@ -24,6 +24,7 @@ pub static MQTT_CONNECTION_TYPE: Type = Type {
         &MQTT_CONNECTION_STATUS,
         &MQTT_CONNECTION_ERROR,
     ],
+    initialize: None,
     update,
 };
 

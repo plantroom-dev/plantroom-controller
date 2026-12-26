@@ -6,6 +6,7 @@ pub static TOGGLE_TYPE: Type = Type {
     parent: None,
     primary: Some(&TOGGLE_OUTPUT),
     properties: &[&TOGGLE_LABEL, &TOGGLE_INPUT, &TOGGLE_OUTPUT],
+    initialize: None,
     update,
 };
 

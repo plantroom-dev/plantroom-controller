@@ -6,6 +6,7 @@ pub static BUTTON_TYPE: Type = Type {
     parent: None,
     primary: Some(&BUTTON_PRESSED),
     properties: &[&BUTTON_LABEL, &BUTTON_PRESSED],
+    initialize: None,
     update,
 };
 

@@ -6,6 +6,7 @@ pub static VALUE_TYPE: Type = Type {
     parent: None,
     primary: Some(&VALUE_VALUE),
     properties: &[&VALUE_VALUE],
+    initialize: None,
     update,
 };
 

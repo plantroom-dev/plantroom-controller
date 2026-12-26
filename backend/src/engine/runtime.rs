@@ -201,6 +201,19 @@ impl Runtime {
         Ok(())
     }
 
+    /// I can't even find a meaningful description here, this feels like a hack.
+    /// The goal was to implement the Default value for a Register, but Runtime simply doesn't have a place
+    /// where it knows when all config properties are set and it can call the initializer.
+    /// So this really seems out of place.
+    pub fn initialize(&mut self) {
+        for (component, info) in self.components.iter().zip(&self.component_info) {
+            if let Some(initialize) = component.component_type().initialize {
+                let properties = &mut self.properties[info.properties.clone()];
+                initialize(properties);
+            };
+        }
+    }
+
     pub fn apply(
         &mut self,
         now: i64,

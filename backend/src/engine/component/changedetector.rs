@@ -6,6 +6,7 @@ pub static CHANGE_DETECTOR_TYPE: Type = Type {
     parent: None,
     primary: Some(&CHANGE_DETECTOR_OUTPUT),
     properties: &[&CHANGE_DETECTOR_INPUT, &CHANGE_DETECTOR_OUTPUT],
+    initialize: None,
     update,
 };
 

@@ -17,6 +17,8 @@ pub struct Type {
     /// The component's properties. The order is the order of the slice passed to `update`.
     pub properties: &'static [&'static PropertySchema],
 
+    pub initialize: Option<fn(properties: &mut [Property])>,
+
     /// Updates the component state. It considers property values, their changed flags and the advancement of time,
     /// and returns the timestamp the component will have to be updated again in the future. Any changed inputs will
     /// trigger an update immediately so the component can reevaluate its state.

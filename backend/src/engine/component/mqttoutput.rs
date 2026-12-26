@@ -11,6 +11,7 @@ pub static MQTT_OUTPUT_TYPE: Type = Type {
         &MQTT_OUTPUT_QOS,
         &MQTT_OUTPUT_RETAIN,
     ],
+    initialize: None,
     update,
 };
 
@@ -52,6 +53,7 @@ pub static MQTT_OUTPUT_FIELD_TYPE: Type = Type {
     parent: Some(&MQTT_OUTPUT_TYPE),
     primary: Some(&MQTT_OUTPUT_FIELD_VALUE),
     properties: &[&MQTT_OUTPUT_FIELD_PATH, &MQTT_OUTPUT_FIELD_VALUE],
+    initialize: None,
     update,
 };
 
