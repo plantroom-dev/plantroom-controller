@@ -45,6 +45,10 @@ impl Property {
         }
     }
 
+    pub fn is_null(&self) -> bool {
+        matches!(self.current, Value::Null)
+    }
+
     pub fn get(&self) -> &Value {
         &self.current
     }

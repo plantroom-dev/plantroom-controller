@@ -2,6 +2,7 @@
 
 mod button;
 mod changedetector;
+mod clock;
 mod debounce;
 mod mqttconnection;
 mod mqttinput;
@@ -13,6 +14,7 @@ mod value;
 
 pub use button::*;
 pub use changedetector::*;
+pub use clock::*;
 pub use debounce::*;
 pub use mqttconnection::*;
 pub use mqttinput::*;
@@ -27,6 +29,7 @@ use crate::engine::model::Type;
 pub static TYPES: &[&Type] = &[
     &BUTTON_TYPE,
     &CHANGE_DETECTOR_TYPE,
+    &CLOCK_TYPE,
     &DEBOUNCE_TYPE,
     &MQTT_CONNECTION_TYPE,
     &MQTT_INPUT_TYPE,
