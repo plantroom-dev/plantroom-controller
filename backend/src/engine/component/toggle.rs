@@ -34,7 +34,7 @@ pub static TOGGLE_OUTPUT: PropertySchema = PropertySchema {
     default: Value::Bool(false),
 };
 
-fn update(properties: &mut [Property], _now: i64) -> i64 {
+fn update(_: &Context, properties: &mut [Property]) -> i64 {
     let [_label, input, output] = properties else {
         unreachable!()
     };

@@ -47,15 +47,15 @@ pub static DEBOUNCE_UPDATE_AT: PropertySchema = PropertySchema {
     default: Value::Null,
 };
 
-fn update(properties: &mut [Property], now: i64) -> i64 {
+fn update(context: &Context, properties: &mut [Property]) -> i64 {
     let [input, duration, output, update_at] = properties else {
         unreachable!()
     };
 
     if input.changed() {
-        update_at.set(Value::Int(now + duration.int()));
+        update_at.set(Value::Int(context.now + duration.int()));
     } else if let Value::Int(t) = update_at.get()
-        && now >= *t
+        && context.now >= *t
     {
         output.set(input.get().clone());
         update_at.set(Value::Null);

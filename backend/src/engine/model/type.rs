@@ -1,4 +1,11 @@
+use jiff::tz::TimeZone;
+
 use super::*;
+
+pub struct Context {
+    pub now: i64,
+    pub timezone: TimeZone,
+}
 
 /// A component type: a fixed list of property schemas and a stateless update function operating on them. All
 /// component state lives in properties (see `PropertyKind::State`), so a component is fully described by its values.
@@ -26,7 +33,7 @@ pub struct Type {
     /// Returning `now` indicates that the component needs to be updated again immediately in a subsequent runtime
     /// step. This is useful for generating pulses. Returning `i64::MAX` indicates that the component does not need
     /// to be updated again unless an input property changes.
-    pub update: fn(properties: &mut [Property], now: i64) -> i64,
+    pub update: fn(context: &Context, properties: &mut [Property]) -> i64,
 }
 
 impl Type {

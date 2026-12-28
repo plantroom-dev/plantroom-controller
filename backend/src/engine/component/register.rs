@@ -64,7 +64,7 @@ fn initialize(properties: &mut [Property]) {
     output.set(default.get().clone());
 }
 
-fn update(properties: &mut [Property], _now: i64) -> i64 {
+fn update(_: &Context, properties: &mut [Property]) -> i64 {
     let [set, reset, input, default, output] = properties else {
         unreachable!()
     };

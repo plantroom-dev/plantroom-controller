@@ -4,6 +4,9 @@ use std::collections::{HashMap, HashSet};
 use std::fmt;
 use std::ops::{Index, IndexMut, Range};
 
+use jiff::tz::TimeZone;
+use log::{info, warn};
+
 use crate::engine::model::*;
 
 use super::expr::Expression;
@@ -103,6 +106,9 @@ pub struct Runtime {
     /// Temporary storage for expression results, so that evaluation within an iteration is order-independent. Kept
     /// here to avoid allocation in each step.
     pending: Vec<(PropertyIndex, Value)>,
+
+    /// The system timezone identified during initialization.
+    timezone: TimeZone,
 }
 
 const MAX_ITERATIONS: usize = 100;
@@ -147,6 +153,20 @@ impl Runtime {
             });
         }
 
+        let timezone = match TimeZone::try_system() {
+            Ok(timezone) => {
+                match timezone.iana_name() {
+                    Some(name) => info!("System timezone: {}", name),
+                    None => info!("System timezone: {:?}", timezone),
+                }
+                timezone
+            }
+            Err(err) => {
+                warn!("Failed to identify system timezone: {}", err);
+                TimeZone::UTC
+            }
+        };
+
         Runtime {
             components,
             component_info,
@@ -157,6 +177,7 @@ impl Runtime {
             dirty: HashSet::new(),
             due: Vec::new(),
             pending: Vec::new(),
+            timezone,
         }
     }
 
@@ -330,11 +351,15 @@ impl Runtime {
         );
 
         // Update components.
+        let context = Context {
+            now,
+            timezone: self.timezone.clone(),
+        };
         for &component_index in &self.due {
             let info = &mut self.component_info[component_index];
             let definition = self.components[component_index].component_type();
             info.scheduled =
-                (definition.update)(&mut self.properties[info.properties.clone()], now);
+                (definition.update)(&context, &mut self.properties[info.properties.clone()]);
 
             for i in info.properties.clone() {
                 let property_index = PropertyIndex(i);

@@ -73,6 +73,6 @@ pub static MQTT_OUTPUT_FIELD_VALUE: PropertySchema = PropertySchema {
     default: Value::Null,
 };
 
-fn update(_properties: &mut [Property], _now: i64) -> i64 {
+fn update(_: &Context, _: &mut [Property]) -> i64 {
     i64::MAX
 }

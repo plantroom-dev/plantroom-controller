@@ -56,7 +56,7 @@ pub static TIMER_COMPLETE_AT: PropertySchema = PropertySchema {
     default: Value::Null,
 };
 
-fn update(properties: &mut [Property], now: i64) -> i64 {
+fn update(context: &Context, properties: &mut [Property]) -> i64 {
     let [duration, start, reset, active, complete_at] = properties else {
         unreachable!()
     };
@@ -66,8 +66,8 @@ fn update(properties: &mut [Property], now: i64) -> i64 {
         complete_at.set(Value::Null);
     } else if start.bool() && start.changed() {
         active.set(Value::Bool(true));
-        complete_at.set(Value::Int(now + duration.int()));
-    } else if active.bool() && now >= complete_at.int() {
+        complete_at.set(Value::Int(context.now + duration.int()));
+    } else if active.bool() && context.now >= complete_at.int() {
         active.set(Value::Bool(false));
         complete_at.set(Value::Null);
     }

@@ -26,14 +26,14 @@ pub static CHANGE_DETECTOR_OUTPUT: PropertySchema = PropertySchema {
     default: Value::Bool(false),
 };
 
-fn update(properties: &mut [Property], now: i64) -> i64 {
+fn update(context: &Context, properties: &mut [Property]) -> i64 {
     let [input, output] = properties else {
         unreachable!()
     };
 
     if input.changed() {
         output.set(Value::Bool(true));
-        return now;
+        return context.now;
     }
 
     output.set(Value::Bool(false));

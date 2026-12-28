@@ -1,10 +1,10 @@
-use jiff::{Timestamp, tz::TimeZone};
+use jiff::Timestamp;
 
 use crate::engine::model::*;
 
 pub static CLOCK_TYPE: Type = Type {
     name: "Clock",
-    description: "A clock that can be used to read the UTC time and to generate a tick at a fixed interval.",
+    description: "A clock that can be used to read the local time and to generate a tick at a fixed interval.",
     parent: None,
     primary: Some(&CLOCK_TICK),
     properties: &[
@@ -130,7 +130,7 @@ pub static CLOCK_YEAR: PropertySchema = PropertySchema {
     default: Value::Null,
 };
 
-fn update(properties: &mut [Property], now: i64) -> i64 {
+fn update(context: &Context, properties: &mut [Property]) -> i64 {
     let [
         interval,
         offset,
@@ -160,7 +160,7 @@ fn update(properties: &mut [Property], now: i64) -> i64 {
         }
 
         let off = offset.int();
-        let next = now + (off - now).rem_euclid(int);
+        let next = context.now + (off - context.now).rem_euclid(int);
         next_update.set(Value::Int(next));
     }
 
@@ -169,13 +169,13 @@ fn update(properties: &mut [Property], now: i64) -> i64 {
         return next_update.int();
     }
 
-    if next_update.int() == now {
-        last_update.set(Value::Int(now));
-        next_update.set(Value::Int(now + interval.int()));
+    if next_update.int() == context.now {
+        last_update.set(Value::Int(context.now));
+        next_update.set(Value::Int(context.now + interval.int()));
         tick.set(Value::Bool(true));
 
-        let ts = Timestamp::from_millisecond(now).unwrap();
-        let dt = ts.to_zoned_datetime(TimeZone::UTC).datetime();
+        let ts = Timestamp::from_millisecond(context.now).unwrap();
+        let dt = ts.to_zoned_datetime(context.timezone.clone()).datetime();
 
         millisecond.set(Value::Int(dt.millisecond() as i64));
         second.set(Value::Int(dt.second() as i64));
@@ -187,7 +187,7 @@ fn update(properties: &mut [Property], now: i64) -> i64 {
         year.set(Value::Int(dt.year() as i64));
 
         // We schedule a subsequent update instantly to turn the tick off.
-        return now;
+        return context.now;
     }
 
     next_update.int()

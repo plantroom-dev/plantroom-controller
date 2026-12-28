@@ -26,7 +26,7 @@ pub static BUTTON_PRESSED: PropertySchema = PropertySchema {
     default: Value::Bool(false),
 };
 
-fn update(properties: &mut [Property], _now: i64) -> i64 {
+fn update(_: &Context, properties: &mut [Property]) -> i64 {
     let [_label, pressed] = properties else {
         unreachable!()
     };
