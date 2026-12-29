@@ -51,7 +51,7 @@ pub static TIMER_ACTIVE: PropertySchema = PropertySchema {
 pub static TIMER_COMPLETE_AT: PropertySchema = PropertySchema {
     name: "CompleteAt",
     description: "Timestamp when the running countdown completes, `null` while the timer is not running.",
-    kind: PropertyKind::State,
+    kind: PropertyKind::Output,
     data_type: PropertyType::Int,
     default: Value::Null,
 };

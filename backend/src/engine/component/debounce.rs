@@ -42,7 +42,7 @@ pub static DEBOUNCE_OUTPUT: PropertySchema = PropertySchema {
 pub static DEBOUNCE_UPDATE_AT: PropertySchema = PropertySchema {
     name: "UpdateAt",
     description: "Timestamp when `Output` will be updated if `Input` stays unchanged, `null` while there is no pending update.",
-    kind: PropertyKind::State,
+    kind: PropertyKind::Output,
     data_type: PropertyType::Int,
     default: Value::Null,
 };

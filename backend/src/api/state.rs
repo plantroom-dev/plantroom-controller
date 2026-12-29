@@ -67,7 +67,6 @@ fn kind_name(kind: PropertyKind) -> &'static str {
         PropertyKind::Input => "input",
         PropertyKind::Output => "output",
         PropertyKind::Config => "config",
-        PropertyKind::State => "state",
     }
 }
 

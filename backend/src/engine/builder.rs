@@ -127,10 +127,8 @@ fn set_properties(
 
 fn set_property(runtime: &mut Runtime, path: &str, value: &program::Value) -> Result<(), String> {
     let schema = runtime.schema(path).ok_or("unknown property")?;
-    match schema.kind {
-        PropertyKind::Input | PropertyKind::Config => {}
-        PropertyKind::Output => return Err("cannot set the value of an output".to_owned()),
-        PropertyKind::State => return Err("cannot set the internal state".to_owned()),
+    if schema.kind == PropertyKind::Output {
+        return Err("cannot set the value of an output".to_owned());
     }
 
     let mut constant = match &value.data {

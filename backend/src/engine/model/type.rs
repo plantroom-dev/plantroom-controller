@@ -7,8 +7,6 @@ pub struct Context {
     pub timezone: TimeZone,
 }
 
-/// A component type: a fixed list of property schemas and a stateless update function operating on them. All
-/// component state lives in properties (see `PropertyKind::State`), so a component is fully described by its values.
 pub struct Type {
     pub name: &'static str,
     pub description: &'static str,
