@@ -1,4 +1,4 @@
-.PHONY: build test run backend release frontend vite ci fmt
+.PHONY: build test run backend release release-aarch64 frontend vite ci fmt
 
 install_stamp := frontend/node_modules/.installed
 frontend_output := frontend/dist/index.html
@@ -19,6 +19,9 @@ frontend: $(frontend_output)
 
 release: frontend
 	cd backend && cargo build --release --target=x86_64-unknown-linux-musl
+
+release-aarch64: frontend
+	cd backend && CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER=rust-lld cargo build --release --target=aarch64-unknown-linux-musl
 
 vite: ci
 	cd frontend && npm run dev
