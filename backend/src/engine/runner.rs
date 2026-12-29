@@ -11,8 +11,6 @@ use tokio::time::sleep;
 use super::model::Value;
 use super::runtime::Runtime;
 
-pub type Values = HashMap<String, Value>;
-
 const INPUT_CAPACITY: usize = 16;
 const CHANGES_CAPACITY: usize = 64;
 const MAX_STEPS: usize = 1000;
@@ -26,15 +24,15 @@ pub enum SubmitError {
 
 pub struct Runner {
     runtime: Arc<Mutex<Runtime>>,
-    inputs: mpsc::Receiver<Values>,
-    changes: broadcast::Sender<Arc<Values>>,
+    inputs: mpsc::Receiver<HashMap<String, Value>>,
+    changes: broadcast::Sender<Arc<HashMap<String, Value>>>,
 }
 
 #[derive(Clone)]
 pub struct RunnerHandle {
     runtime: Arc<Mutex<Runtime>>,
-    inputs: mpsc::Sender<Values>,
-    changes: broadcast::Sender<Arc<Values>>,
+    inputs: mpsc::Sender<HashMap<String, Value>>,
+    changes: broadcast::Sender<Arc<HashMap<String, Value>>>,
 }
 
 impl Runner {
@@ -82,9 +80,9 @@ impl Runner {
         }
     }
 
-    fn update(&self, mut due: i64, now: i64, input: Option<Values>) -> i64 {
+    fn update(&self, mut due: i64, now: i64, input: Option<HashMap<String, Value>>) -> i64 {
         let mut runtime = lock(&self.runtime);
-        let mut changes = Values::new();
+        let mut changes = HashMap::new();
 
         if now >= due {
             trace!("Scheduled update at {now}:");
@@ -121,7 +119,7 @@ impl Runner {
 }
 
 impl RunnerHandle {
-    pub async fn submit(&self, values: Values) -> Result<(), SubmitError> {
+    pub async fn submit(&self, values: HashMap<String, Value>) -> Result<(), SubmitError> {
         {
             let runtime = lock(&self.runtime);
             if let Some(path) = values.keys().find(|path| runtime.schema(path).is_none()) {
@@ -142,7 +140,7 @@ impl RunnerHandle {
     pub fn subscribe<T>(
         &self,
         f: impl FnOnce(&Runtime) -> T,
-    ) -> (T, broadcast::Receiver<Arc<Values>>) {
+    ) -> (T, broadcast::Receiver<Arc<HashMap<String, Value>>>) {
         let runtime = lock(&self.runtime);
         (f(&runtime), self.changes.subscribe())
     }
@@ -152,9 +150,9 @@ fn lock(runtime: &Mutex<Runtime>) -> MutexGuard<'_, Runtime> {
     runtime.lock().expect("the runtime panicked")
 }
 
-fn settle(runtime: &mut Runtime, now: i64, changes: &mut Values) -> i64 {
+fn settle(runtime: &mut Runtime, now: i64, changes: &mut HashMap<String, Value>) -> i64 {
     for _ in 0..MAX_STEPS {
-        let mut step_changes = Values::new();
+        let mut step_changes = HashMap::new();
         let (due, errors) = runtime.step(now, &mut step_changes);
         for error in errors {
             error!("Runtime error: {error:?}");

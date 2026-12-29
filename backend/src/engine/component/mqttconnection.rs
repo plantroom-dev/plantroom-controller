@@ -25,7 +25,7 @@ pub static MQTT_CONNECTION_TYPE: Type = Type {
         &MQTT_CONNECTION_ERROR,
     ],
     initialize: None,
-    update,
+    update: |_, _| i64::MAX,
 };
 
 pub static MQTT_CONNECTION_ADDRESS: PropertySchema = PropertySchema {
@@ -83,7 +83,3 @@ pub static MQTT_CONNECTION_ERROR: PropertySchema = PropertySchema {
     data_type: PropertyType::String,
     default: Value::Null,
 };
-
-fn update(_: &Context, _: &mut [Property]) -> i64 {
-    i64::MAX
-}

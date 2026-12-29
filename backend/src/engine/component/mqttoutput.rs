@@ -12,7 +12,7 @@ pub static MQTT_OUTPUT_TYPE: Type = Type {
         &MQTT_OUTPUT_RETAIN,
     ],
     initialize: None,
-    update,
+    update: |_, _| i64::MAX,
 };
 
 pub static MQTT_OUTPUT_CONNECTION: PropertySchema = PropertySchema {
@@ -54,7 +54,7 @@ pub static MQTT_OUTPUT_FIELD_TYPE: Type = Type {
     primary: Some(&MQTT_OUTPUT_FIELD_VALUE),
     properties: &[&MQTT_OUTPUT_FIELD_PATH, &MQTT_OUTPUT_FIELD_VALUE],
     initialize: None,
-    update,
+    update: |_, _| i64::MAX,
 };
 
 pub static MQTT_OUTPUT_FIELD_PATH: PropertySchema = PropertySchema {
@@ -72,7 +72,3 @@ pub static MQTT_OUTPUT_FIELD_VALUE: PropertySchema = PropertySchema {
     data_type: PropertyType::Any,
     default: Value::Null,
 };
-
-fn update(_: &Context, _: &mut [Property]) -> i64 {
-    i64::MAX
-}

@@ -7,7 +7,7 @@ pub static VALUE_TYPE: Type = Type {
     primary: Some(&VALUE_VALUE),
     properties: &[&VALUE_VALUE],
     initialize: None,
-    update,
+    update: |_, _| i64::MAX,
 };
 
 pub static VALUE_VALUE: PropertySchema = PropertySchema {
@@ -17,7 +17,3 @@ pub static VALUE_VALUE: PropertySchema = PropertySchema {
     data_type: PropertyType::Any,
     default: Value::Null,
 };
-
-fn update(_: &Context, _: &mut [Property]) -> i64 {
-    i64::MAX
-}

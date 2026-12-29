@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use axum::Json;
 use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
@@ -6,7 +8,7 @@ use serde::{Deserialize, Serialize};
 
 use super::common::error;
 use crate::engine::model::{Component, Property, Value};
-use crate::engine::runner::{RunnerHandle, SubmitError, Values};
+use crate::engine::runner::{RunnerHandle, SubmitError};
 
 #[derive(Serialize)]
 struct Dashboard<'a> {
@@ -75,7 +77,7 @@ pub async fn update_toggle(
 }
 
 async fn submit(runner: &RunnerHandle, path: String, value: Value) -> Response {
-    match runner.submit(Values::from([(path, value)])).await {
+    match runner.submit(HashMap::from([(path, value)])).await {
         Ok(()) => StatusCode::NO_CONTENT.into_response(),
         Err(SubmitError::UnknownPath(_)) => error(StatusCode::NOT_FOUND, "unknown property"),
         Err(SubmitError::Stopped) => error(StatusCode::SERVICE_UNAVAILABLE, "runner stopped"),

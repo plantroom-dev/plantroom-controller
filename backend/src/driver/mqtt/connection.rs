@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::io;
 use std::net::IpAddr;
 use std::time::Duration;
@@ -13,7 +13,7 @@ use tokio::time::sleep;
 use crate::driver::dns;
 use crate::engine::component::*;
 use crate::engine::model::*;
-use crate::engine::runner::{RunnerHandle, Values};
+use crate::engine::runner::RunnerHandle;
 
 const KEEP_ALIVE: Duration = Duration::from_secs(30);
 const MAX_PACKET_SIZE: usize = 1024 * 1024;
@@ -121,7 +121,7 @@ impl Connection {
     }
 
     async fn update(&self, status: &'static str, error: Option<Value>) {
-        let mut values = Values::from([(
+        let mut values = HashMap::from([(
             format!("{}.{}", self.id, MQTT_CONNECTION_STATUS.name),
             Value::String(status.into()),
         )]);
@@ -132,7 +132,7 @@ impl Connection {
         self.submit(values).await;
     }
 
-    async fn submit(&self, values: Values) {
+    async fn submit(&self, values: HashMap<String, Value>) {
         if let Err(error) = self.runner.submit(values).await {
             error!("MqttConnection {}: Submit failed ({error:?})", self.id);
         }
@@ -157,25 +157,43 @@ impl Connection {
     }
 
     async fn handle_message(&self, message: Publish) {
-        let parsed: serde_json::Map<String, serde_json::Value> =
-            match serde_json::from_slice(&message.payload) {
-                Ok(parsed) => parsed,
-                Err(error) => {
-                    warn!(
-                        "MqttConnection {}: Invalid JSON arrived on {} ({error})",
-                        self.id, message.topic
-                    );
-                    return;
-                }
-            };
+        // We try to parse the JSON only if we have fields to match it against. This way it's possible to listen to
+        // non-JSON messages without spamming the log with warnings. But we still need to figure out how to handle raw
+        // string inputs and other non-JSON inputs, simply submitting all the raw inputs might be too noisy and it
+        // might be too much data to store. E.g. some zigbee devices send really large JSON messages, but listening to
+        // the action topic of a device with a raw string should be doable.
+        let mut parsed = None;
+        if self.inputs.iter().any(|input| !input.fields.is_empty()) {
+            parsed = serde_json::from_slice::<serde_json::Map<String, serde_json::Value>>(
+                &message.payload,
+            )
+            .inspect_err(|err| {
+                warn!(
+                    "MqttConnection {}: Invalid JSON arrived on {} ({err})",
+                    self.id, message.topic
+                )
+            })
+            .ok();
+        }
 
-        let values: Values = self
-            .inputs
-            .iter()
-            .filter(|input| matches(&message.topic, &input.topic))
-            .flat_map(|input| &input.fields)
-            .map(|field| (field.property.clone(), to_value(parsed.get(&field.key))))
-            .collect();
+        let mut values = HashMap::new();
+        for input in &self.inputs {
+            if !matches(&message.topic, &input.topic) {
+                continue;
+            }
+
+            values.insert(
+                format!("{}.{}", input.id, MQTT_INPUT_RECEIVED.name),
+                Value::Bool(true),
+            );
+
+            if let Some(parsed) = &parsed {
+                for field in &input.fields {
+                    values.insert(field.property.clone(), to_value(parsed.get(&field.key)));
+                }
+            }
+        }
+
         if !values.is_empty() {
             self.submit(values).await;
         }

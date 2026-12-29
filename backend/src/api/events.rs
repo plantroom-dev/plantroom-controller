@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -10,7 +11,8 @@ use tokio::sync::broadcast::Receiver;
 use tokio::time::{Instant, interval_at, timeout, timeout_at};
 
 use super::state::{ComponentInfo, component_infos};
-use crate::engine::runner::{RunnerHandle, Values};
+use crate::engine::model::Value;
+use crate::engine::runner::RunnerHandle;
 
 const WRITE_TIMEOUT: Duration = Duration::from_secs(10);
 const PONG_TIMEOUT: Duration = Duration::from_secs(60);
@@ -20,7 +22,7 @@ const PING_INTERVAL: Duration = Duration::from_secs(30);
 #[serde(tag = "type", rename_all = "lowercase")]
 enum Event<'a> {
     Snapshot { snapshot: Vec<ComponentInfo<'a>> },
-    Update { changes: &'a Values },
+    Update { changes: &'a HashMap<String, Value> },
 }
 
 impl Event<'_> {
@@ -42,7 +44,11 @@ pub async fn get_events(State(runner): State<RunnerHandle>, upgrade: WebSocketUp
     })
 }
 
-async fn stream(mut socket: WebSocket, snapshot: Message, mut changes: Receiver<Arc<Values>>) {
+async fn stream(
+    mut socket: WebSocket,
+    snapshot: Message,
+    mut changes: Receiver<Arc<HashMap<String, Value>>>,
+) {
     if !send(&mut socket, snapshot).await {
         return;
     }
