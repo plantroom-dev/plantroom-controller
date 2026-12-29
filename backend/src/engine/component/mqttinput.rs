@@ -4,7 +4,7 @@ pub static MQTT_INPUT_TYPE: Type = Type {
     name: "MqttInput",
     description: "Subscribes to an MQTT topic and exposes the configured fields.",
     parent: None,
-    primary: None,
+    primary: Some(&MQTT_INPUT_RECEIVED),
     properties: &[
         &MQTT_INPUT_CONNECTION,
         &MQTT_INPUT_TOPIC,
