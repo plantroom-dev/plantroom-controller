@@ -34,21 +34,22 @@ impl Event<'_> {
 
 pub async fn get_events(State(runner): State<RunnerHandle>, upgrade: WebSocketUpgrade) -> Response {
     upgrade.on_upgrade(async move |socket| {
-        let (snapshot, changes) = runner.subscribe(|runtime| {
-            Event::Snapshot {
-                snapshot: component_infos(runtime),
-            }
-            .to_message()
-        });
-        stream(socket, snapshot, changes).await;
+        stream(socket, runner).await;
     })
 }
 
-async fn stream(
-    mut socket: WebSocket,
-    snapshot: Message,
-    mut changes: Receiver<Arc<HashMap<String, Value>>>,
-) {
+fn subscribe(runner: &RunnerHandle) -> (Message, Receiver<Arc<HashMap<String, Value>>>) {
+    runner.subscribe(|runtime| {
+        Event::Snapshot {
+            snapshot: component_infos(runtime),
+        }
+        .to_message()
+    })
+}
+
+async fn stream(mut socket: WebSocket, runner: RunnerHandle) {
+    let mut replaced = runner.watch_replaced();
+    let (snapshot, mut changes) = subscribe(&runner);
     if !send(&mut socket, snapshot).await {
         return;
     }
@@ -68,6 +69,15 @@ async fn stream(
                 _ => return,
             },
             _ = ping.tick() => Message::Ping(Bytes::new()),
+            result = replaced.changed() => {
+                if result.is_err() {
+                    return;
+                }
+
+                let (snapshot, new_changes) = subscribe(&runner);
+                changes = new_changes;
+                snapshot
+            }
             changes = changes.recv() => match changes {
                 Ok(changes) => Event::Update { changes: &changes }.to_message(),
                 // The client fell behind; reconnecting gives it a fresh snapshot.

@@ -1,10 +1,10 @@
 #![allow(dead_code)]
 
-use std::{collections::HashMap, path::PathBuf};
+use std::collections::HashMap;
 
 #[derive(Debug)]
 pub struct Module {
-    pub path: PathBuf,
+    pub name: String,
     pub notes: Option<String>,
     pub templates: Vec<Template>,
     pub components: Vec<Component>,

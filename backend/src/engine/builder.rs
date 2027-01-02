@@ -1,6 +1,5 @@
 use std::collections::HashSet;
 use std::fmt;
-use std::path::{Path, PathBuf};
 
 use super::component::TYPES;
 use super::expr::Expression;
@@ -10,15 +9,15 @@ use super::runtime::Runtime;
 
 #[derive(Debug)]
 pub struct BuildError {
-    pub path: PathBuf,
+    pub module: String,
     pub line: Option<usize>,
     pub msg: String,
 }
 
 impl BuildError {
-    fn new(path: &Path, line: Option<usize>, msg: String) -> BuildError {
+    fn new(module: &str, line: Option<usize>, msg: String) -> BuildError {
         BuildError {
-            path: path.to_owned(),
+            module: module.to_owned(),
             line,
             msg,
         }
@@ -27,7 +26,7 @@ impl BuildError {
 
 impl fmt::Display for BuildError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{}", self.path.display())?;
+        write!(f, "{}", self.module)?;
         if let Some(line) = self.line {
             write!(f, ":{line}")?;
         }
@@ -42,7 +41,7 @@ pub fn build(modules: &[Module]) -> Result<Runtime, BuildError> {
     let mut components = Vec::new();
     let mut ids = HashSet::new();
     for module in modules {
-        let error = |msg| BuildError::new(&module.path, None, msg);
+        let error = |msg| BuildError::new(&module.name, None, msg);
 
         if !module.templates.is_empty() {
             return Err(error("templates not supported".to_owned()));
@@ -53,7 +52,7 @@ pub fn build(modules: &[Module]) -> Result<Runtime, BuildError> {
 
     let mut runtime = Runtime::new(components);
     for module in modules {
-        set_properties(&mut runtime, &module.path, &module.components)?;
+        set_properties(&mut runtime, &module.name, &module.components)?;
     }
 
     runtime.initialize();
@@ -105,7 +104,7 @@ fn create_components<'a>(
 
 fn set_properties(
     runtime: &mut Runtime,
-    module_path: &Path,
+    module: &str,
     specs: &[program::Component],
 ) -> Result<(), BuildError> {
     for spec in specs {
@@ -115,11 +114,11 @@ fn set_properties(
         for (name, value) in fields {
             let path = format!("{}.{name}", spec.id);
             set_property(runtime, &path, value).map_err(|msg| {
-                BuildError::new(module_path, Some(value.line), format!("{path}: {msg}"))
+                BuildError::new(module, Some(value.line), format!("{path}: {msg}"))
             })?;
         }
 
-        set_properties(runtime, module_path, &spec.children)?;
+        set_properties(runtime, module, &spec.children)?;
     }
 
     Ok(())
@@ -166,7 +165,7 @@ mod tests {
     use super::*;
 
     fn build_source(source: &str) -> Result<Runtime, BuildError> {
-        build(&[program::parse(Path::new("x.yaml"), source).unwrap()])
+        build(&[program::parse_module("x.yaml", source).unwrap()])
     }
 
     #[test]

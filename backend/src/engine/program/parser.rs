@@ -1,65 +1,63 @@
-use std::collections::HashMap;
-use std::path::Path;
-use std::{fs, io};
+use std::collections::{BTreeMap, HashMap};
 
-use saphyr::{LoadableYamlNode, MarkedYaml, Scalar, YamlData};
+use saphyr::{LoadableYamlNode, MarkedYaml, Marker, Scalar, YamlData};
 
 use super::*;
 
-pub fn load_dir(dir: &Path) -> Result<Vec<Module>, LoadError> {
-    let entries = fs::read_dir(dir).map_err(|err| match err.kind() {
-        io::ErrorKind::NotFound => LoadError::NotFound,
-        _ => LoadError::Unknown(Box::new(err)),
-    })?;
-
-    let mut modules = Vec::new();
-    for entry in entries {
-        let path = entry?.path();
-        let Some(ext) = path.extension() else {
-            continue;
-        };
-
-        if ext != "yml" && ext != "yaml" {
-            continue;
-        }
-
-        let data = fs::read_to_string(&path)?;
-        let module =
-            parse(&path, &data).map_err(|err| LoadError::ParserError(path.clone(), err))?;
-        modules.push(module);
-    }
-
-    Ok(modules)
+/// Internal error without the module name, so that it doesn't have to be passed through every parsing function. It's
+/// converted to a [`ParserError`] at the top level, where the module is known.
+struct Error {
+    marker: Marker,
+    msg: String,
 }
 
-pub fn parse(path: &Path, source: &str) -> Result<Module, ParserError> {
-    let yaml = MarkedYaml::load_from_str(source).map_err(|err| ParserError {
-        line: err.marker().line(),
-        col: err.marker().col() + 1,
+impl Error {
+    fn new(yaml: &MarkedYaml, msg: &str) -> Error {
+        Error {
+            marker: yaml.span.start,
+            msg: msg.to_owned(),
+        }
+    }
+}
+
+pub fn parse_program(sources: &BTreeMap<String, String>) -> Result<Vec<Module>, ParserError> {
+    sources
+        .iter()
+        .map(|(name, source)| parse_module(name, source))
+        .collect()
+}
+
+pub fn parse_module(module: &str, source: &str) -> Result<Module, ParserError> {
+    parse_module_inner(module, source).map_err(|err| ParserError {
+        module: module.to_owned(),
+        line: err.marker.line(),
+        col: err.marker.col() + 1,
+        msg: err.msg,
+    })
+}
+
+fn parse_module_inner(name: &str, source: &str) -> Result<Module, Error> {
+    let yaml = MarkedYaml::load_from_str(source).map_err(|err| Error {
+        marker: *err.marker(),
         msg: err.info().to_owned(),
     })?;
 
     if yaml.is_empty() {
-        return Err(ParserError {
-            line: 1,
-            col: 1,
+        return Err(Error {
+            marker: Marker::new(0, 1, 0),
             msg: "No document in YAML file.".to_owned(),
         });
     } else if yaml.len() > 1 {
-        return Err(ParserError::new(
+        return Err(Error::new(
             &yaml[1],
             "Multiple documents are not supported.",
         ));
     }
 
-    parse_module(path, &yaml[0])
-}
-
-fn parse_module(path: &Path, yaml: &MarkedYaml) -> Result<Module, ParserError> {
-    let mapping = yaml
+    let mapping = yaml[0]
         .data
         .as_mapping()
-        .ok_or_else(|| ParserError::new(yaml, "Mapping was expected."))?;
+        .ok_or_else(|| Error::new(&yaml[0], "Mapping was expected."))?;
 
     let mut notes = None;
     let mut components = Vec::new();
@@ -71,36 +69,33 @@ fn parse_module(path: &Path, yaml: &MarkedYaml) -> Result<Module, ParserError> {
             "Components" => components = parse_components(value)?,
             "Templates" => templates = parse_templates(value)?,
             _ => {
-                return Err(ParserError::new(
-                    key,
-                    &format!("Unexpected key: {}", key_str),
-                ));
+                return Err(Error::new(key, &format!("Unexpected key: {}", key_str)));
             }
         }
     }
 
     Ok(Module {
-        path: path.to_owned(),
+        name: name.to_owned(),
         notes,
         components,
         templates,
     })
 }
 
-fn parse_templates(yaml: &MarkedYaml) -> Result<Vec<Template>, ParserError> {
+fn parse_templates(yaml: &MarkedYaml) -> Result<Vec<Template>, Error> {
     let sequence = yaml
         .data
         .as_sequence()
-        .ok_or_else(|| ParserError::new(yaml, "Sequence was expected."))?;
+        .ok_or_else(|| Error::new(yaml, "Sequence was expected."))?;
 
     sequence.iter().map(parse_template).collect()
 }
 
-fn parse_template(yaml: &MarkedYaml) -> Result<Template, ParserError> {
+fn parse_template(yaml: &MarkedYaml) -> Result<Template, Error> {
     let mapping = yaml
         .data
         .as_mapping()
-        .ok_or_else(|| ParserError::new(yaml, "Mapping was expected."))?;
+        .ok_or_else(|| Error::new(yaml, "Mapping was expected."))?;
 
     let mut name = None;
     let mut notes = None;
@@ -111,31 +106,31 @@ fn parse_template(yaml: &MarkedYaml) -> Result<Template, ParserError> {
             "Name" => name = Some(parse_string(value)?),
             "Notes" => notes = Some(parse_string(value)?),
             "Children" => children = parse_components(value)?,
-            _ => return Err(ParserError::new(key, &format!("Unexpected key: {key_str}"))),
+            _ => return Err(Error::new(key, &format!("Unexpected key: {key_str}"))),
         }
     }
 
     Ok(Template {
-        name: name.ok_or_else(|| ParserError::new(yaml, "Name is required."))?,
+        name: name.ok_or_else(|| Error::new(yaml, "Name is required."))?,
         notes,
         children,
     })
 }
 
-fn parse_components(yaml: &MarkedYaml) -> Result<Vec<Component>, ParserError> {
+fn parse_components(yaml: &MarkedYaml) -> Result<Vec<Component>, Error> {
     let sequence = yaml
         .data
         .as_sequence()
-        .ok_or_else(|| ParserError::new(yaml, "Sequence was expected."))?;
+        .ok_or_else(|| Error::new(yaml, "Sequence was expected."))?;
 
     sequence.iter().map(parse_component).collect()
 }
 
-fn parse_component(yaml: &MarkedYaml) -> Result<Component, ParserError> {
+fn parse_component(yaml: &MarkedYaml) -> Result<Component, Error> {
     let mapping = yaml
         .data
         .as_mapping()
-        .ok_or_else(|| ParserError::new(yaml, "Mapping was expected."))?;
+        .ok_or_else(|| Error::new(yaml, "Mapping was expected."))?;
 
     let mut id = None;
     let mut r#type = None;
@@ -156,22 +151,22 @@ fn parse_component(yaml: &MarkedYaml) -> Result<Component, ParserError> {
     }
 
     Ok(Component {
-        id: id.ok_or_else(|| ParserError::new(yaml, "Id is missing."))?,
-        r#type: r#type.ok_or_else(|| ParserError::new(yaml, "Type is missing."))?,
+        id: id.ok_or_else(|| Error::new(yaml, "Id is missing."))?,
+        r#type: r#type.ok_or_else(|| Error::new(yaml, "Type is missing."))?,
         notes,
         children,
         fields,
     })
 }
 
-fn parse_value(yaml: &MarkedYaml) -> Result<Value, ParserError> {
+fn parse_value(yaml: &MarkedYaml) -> Result<Value, Error> {
     Ok(Value {
         data: parse_data(yaml)?,
         line: yaml.span.start.line(),
     })
 }
 
-fn parse_data(yaml: &MarkedYaml) -> Result<Data, ParserError> {
+fn parse_data(yaml: &MarkedYaml) -> Result<Data, Error> {
     match &yaml.data {
         YamlData::Value(scalar) => Ok(parse_scalar(scalar)),
         YamlData::Sequence(items) => {
@@ -189,29 +184,29 @@ fn parse_data(yaml: &MarkedYaml) -> Result<Data, ParserError> {
         }
         YamlData::Tagged(tag, node) => {
             if tag.handle != "!" || tag.suffix != "expr" {
-                return Err(ParserError::new(yaml, "Unsupported tag."));
+                return Err(Error::new(yaml, "Unsupported tag."));
             }
 
             parse_string(node).map(Data::Expression)
         }
-        _ => Err(ParserError::new(yaml, "Unexpected.")),
+        _ => Err(Error::new(yaml, "Unexpected.")),
     }
 }
 
-fn parse_string(yaml: &MarkedYaml) -> Result<String, ParserError> {
+fn parse_string(yaml: &MarkedYaml) -> Result<String, Error> {
     let str = yaml
         .data
         .as_str()
-        .ok_or_else(|| ParserError::new(yaml, "String was expected."))?;
+        .ok_or_else(|| Error::new(yaml, "String was expected."))?;
 
     Ok(str.to_owned())
 }
 
-fn parse_key(yaml: &MarkedYaml) -> Result<String, ParserError> {
+fn parse_key(yaml: &MarkedYaml) -> Result<String, Error> {
     let str = yaml
         .data
         .as_str()
-        .ok_or_else(|| ParserError::new(yaml, "Non-string keys are not supported."))?;
+        .ok_or_else(|| Error::new(yaml, "Non-string keys are not supported."))?;
 
     Ok(str.to_owned())
 }

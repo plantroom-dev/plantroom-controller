@@ -10,7 +10,7 @@ test:
 	cd backend && cargo test
 
 run: build
-	./backend/target/debug/plantroom-controller --ui frontend/dist --program local/program -vv
+	./backend/target/debug/plantroom-controller --ui frontend/dist --data local -vv
 
 backend:
 	cd backend && cargo build

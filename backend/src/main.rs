@@ -1,5 +1,6 @@
 use crate::api::UiReader;
-use crate::engine::{builder, program::LoadError, runner::Runner};
+use crate::engine::{builder, program::parse_program, runner::Runner};
+use crate::store::ProgramStorage;
 use clap::{Command, arg, value_parser};
 use log::{error, info};
 use std::{path::PathBuf, process::ExitCode};
@@ -9,6 +10,7 @@ mod api;
 mod driver;
 mod engine;
 mod logging;
+mod store;
 
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> ExitCode {
@@ -25,9 +27,9 @@ async fn run() -> Result<(), String> {
     let matches = Command::new("Plantroom Controller")
         .version(env!("CARGO_PKG_VERSION"))
         .arg(
-            arg!(--program <DIR> "Path to the program directory with yaml files.")
+            arg!(--data <DIR> "Path to the data directory.")
                 .value_parser(value_parser!(PathBuf))
-                .default_value("./program"),
+                .default_value("./data"),
         )
         .arg(
             arg!(--ui <DIR> "Path to the UI directory. Release builds use the embedded UI by default.")
@@ -40,9 +42,9 @@ async fn run() -> Result<(), String> {
 
     logging::init(matches.get_count("verbose"));
 
-    let program = matches
-        .get_one::<PathBuf>("program")
-        .ok_or("Program argument missing.")?;
+    let data = matches
+        .get_one::<PathBuf>("data")
+        .ok_or("Data argument missing.")?;
     let ui = match matches.get_one::<PathBuf>("ui") {
         Some(dir) => UiReader::Directory(dir.clone()),
         None => UiReader::Embedded,
@@ -51,36 +53,30 @@ async fn run() -> Result<(), String> {
         .get_one::<String>("addr")
         .ok_or("Address argument missing.")?;
 
-    let program_path = std::path::absolute(program).map_err(|err| {
+    let data_path = std::path::absolute(data).map_err(|err| {
         format!(
-            "Cannot resolve program directory '{}': {}",
-            program.display(),
+            "Cannot resolve data directory '{}': {}",
+            data.display(),
             err
         )
     })?;
 
-    let modules = engine::program::load_dir(&program_path).map_err(|err| match err {
-        LoadError::NotFound => format!(
-            "The program directory doesn't exist: {}",
-            program_path.display()
-        ),
-        LoadError::ParserError(path, err) => format!(
-            "Parser error: {}\n  at {}:line {}",
-            err.msg,
-            path.display(),
-            err.line
-        ),
-        LoadError::Unknown(err) => {
-            format!("Unknown error during parsing: {:?}", err)
-        }
+    let storage = ProgramStorage::new(&data_path);
+    let program = storage.load().map_err(|err| {
+        format!(
+            "Cannot load the program from {}: {err}",
+            data_path.display()
+        )
     })?;
+    let modules = parse_program(&program.modules)
+        .map_err(|err| format!("Failed to parse the program: {err}"))?;
 
     let runtime =
         builder::build(&modules).map_err(|err| format!("Failed to build the program: {err}"))?;
     info!(
-        "Loaded {} program files from {}",
+        "Loaded {} modules from {}",
         modules.len(),
-        program_path.display()
+        data_path.display()
     );
 
     let listener = TcpListener::bind(addr)
@@ -89,10 +85,10 @@ async fn run() -> Result<(), String> {
     info!("Serving on http://{addr}");
 
     let (runner, handle) = Runner::new(runtime);
-    driver::mqtt::start(&handle);
+    tokio::spawn(driver::mqtt::run(handle.clone()));
     tokio::select! {
         () = runner.run() => Err("The runner stopped.".to_owned()),
-        result = axum::serve(listener, api::router(handle, ui)) => {
+        result = axum::serve(listener, api::router(handle, storage, ui)) => {
             result.map_err(|err| format!("The HTTP server stopped: {err}"))
         }
     }

@@ -5,7 +5,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use log::{error, trace};
-use tokio::sync::{broadcast, mpsc};
+use tokio::sync::{broadcast, mpsc, watch};
 use tokio::time::sleep;
 
 use super::model::Value;
@@ -24,6 +24,7 @@ pub enum SubmitError {
 
 pub struct Runner {
     runtime: Arc<Mutex<Runtime>>,
+    replaced: watch::Receiver<()>,
     inputs: mpsc::Receiver<HashMap<String, Value>>,
     changes: broadcast::Sender<Arc<HashMap<String, Value>>>,
 }
@@ -31,6 +32,7 @@ pub struct Runner {
 #[derive(Clone)]
 pub struct RunnerHandle {
     runtime: Arc<Mutex<Runtime>>,
+    replaced: watch::Sender<()>,
     inputs: mpsc::Sender<HashMap<String, Value>>,
     changes: broadcast::Sender<Arc<HashMap<String, Value>>>,
 }
@@ -38,16 +40,19 @@ pub struct RunnerHandle {
 impl Runner {
     pub fn new(runtime: Runtime) -> (Runner, RunnerHandle) {
         let runtime = Arc::new(Mutex::new(runtime));
+        let (replaced_sender, replaced_receiver) = watch::channel(());
         let (input_sender, input_receiver) = mpsc::channel(INPUT_CAPACITY);
         let (changes, _) = broadcast::channel(CHANGES_CAPACITY);
 
         let runner = Runner {
             runtime: runtime.clone(),
+            replaced: replaced_receiver,
             inputs: input_receiver,
             changes: changes.clone(),
         };
         let handle = RunnerHandle {
             runtime,
+            replaced: replaced_sender,
             inputs: input_sender,
             changes,
         };
@@ -61,11 +66,10 @@ impl Runner {
         loop {
             due = self.update(due, now, input.take());
 
-            tokio::task::yield_now().await;
-
             let wait = Duration::from_millis(due.saturating_sub(unix_millis()).max(0) as u64);
             tokio::select! {
                 Some(values) = self.inputs.recv() => input = Some(values),
+                Ok(()) = self.replaced.changed() => due = unix_millis(),
                 _ = sleep(wait), if due != i64::MAX => {}
                 else => return,
             }
@@ -131,6 +135,16 @@ impl RunnerHandle {
             .send(values)
             .await
             .map_err(|_| SubmitError::Stopped)
+    }
+
+    pub fn replace(&self, runtime: Runtime) {
+        let mut current = lock(&self.runtime);
+        *current = runtime;
+        self.replaced.send_replace(());
+    }
+
+    pub fn watch_replaced(&self) -> watch::Receiver<()> {
+        self.replaced.subscribe()
     }
 
     pub fn read<T>(&self, f: impl FnOnce(&Runtime) -> T) -> T {
