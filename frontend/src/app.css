@@ -7,17 +7,3 @@
 body {
   margin: 0;
 }
-
-@keyframes blip {
-  from {
-    background-color: #4f9dffaa;
-  }
-
-  to {
-    background-color: transparent;
-  }
-}
-
-.flash {
-  animation: blip 500ms ease-out;
-}

@@ -1,9 +1,18 @@
 <script lang="ts">
   import { onMount } from "svelte";
 
-  import { fetchDashboard, fetchState, pressButton, updateToggle, type Dashboard, type State } from "./api";
-  import ComponentCard from "./ComponentCard.svelte";
-  import { useLiveValues } from "./liveValues.svelte";
+  import { fetchDashboard, fetchState, type Dashboard, type State } from "./lib/api";
+  import { useLiveValues } from "./lib/liveValues.svelte";
+  import DashboardPage from "./pages/DashboardPage.svelte";
+  import NotFoundPage from "./pages/NotFoundPage.svelte";
+  import StatePage from "./pages/StatePage.svelte";
+  import { followLink, router } from "./lib/router.svelte";
+
+  const pages = [
+    { path: "/", name: "Dashboard" },
+    { path: "/state", name: "State" },
+  ];
+  const pageName = $derived(pages.find(({ path }) => path === router.path)?.name ?? "Page not found");
 
   let programState = $state<State>();
   let dashboard = $state<Dashboard>();
@@ -26,9 +35,18 @@
   });
 </script>
 
+<svelte:head>
+  <title>{pageName} - Plantroom Controller</title>
+</svelte:head>
+
 <div class="app">
   <header class="topbar">
     <h1>Plantroom</h1>
+    <nav>
+      {#each pages as { path, name } (path)}
+        <a href={path} aria-current={router.path === path ? "page" : undefined} onclick={followLink}>{name}</a>
+      {/each}
+    </nav>
     <span class="status status-{live.status}">{live.status}</span>
   </header>
 
@@ -36,42 +54,16 @@
     <p class="error">{error}</p>
   {/if}
 
-  {#if dashboard}
-    <section class="dashboard">
-      {#each dashboard.buttons as { id, label } (id)}
-        {const path = $derived(`${id}.Pressed`)}
-        {#key live.flashes[path]}
-          <button class={{ flash: path in live.flashes }} onclick={() => run(() => pressButton(id))}>
-            {label}
-          </button>
-        {/key}
-      {/each}
-      {#each dashboard.toggles as { id, label, state } (id)}
-        {const path = $derived(`${id}.Output`)}
-        {const checked = $derived(Boolean(live.values[path] ?? state))}
-        {#key live.flashes[path]}
-          <label class={{ flash: path in live.flashes }}>
-            <input
-              type="checkbox"
-              {checked}
-              onclick={(event) => {
-                event.preventDefault();
-                run(() => updateToggle(id, !checked));
-              }}
-            />
-            {label}
-          </label>
-        {/key}
-      {/each}
-    </section>
-  {/if}
-
-  {#if programState}
-    <section class="components">
-      {#each programState.components as component (component.name)}
-        <ComponentCard {component} {live} />
-      {/each}
-    </section>
+  {#if router.path === "/"}
+    {#if dashboard}
+      <DashboardPage {dashboard} {live} {run} />
+    {/if}
+  {:else if router.path === "/state"}
+    {#if programState}
+      <StatePage {programState} {live} />
+    {/if}
+  {:else}
+    <NotFoundPage />
   {/if}
 </div>
 
@@ -91,7 +83,24 @@
     margin: 0;
   }
 
+  nav {
+    display: flex;
+    gap: 0.25rem;
+  }
+
+  nav a {
+    padding: 0.25rem 0.75rem;
+    color: inherit;
+    text-decoration: none;
+    border-bottom: 2px solid transparent;
+  }
+
+  nav a[aria-current="page"] {
+    border-bottom-color: currentColor;
+  }
+
   .status {
+    margin-left: auto;
     padding: 0.1rem 0.4rem;
     border-radius: 0.2rem;
     font-size: 0.75rem;
@@ -113,27 +122,5 @@
 
   .error {
     color: #b03a3a;
-  }
-
-  .dashboard {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    margin: 1rem 0;
-  }
-
-  .dashboard button {
-    padding: 0.5rem 1rem;
-    font: inherit;
-    cursor: pointer;
-    border: 1px solid #888;
-    border-radius: 0.25rem;
-    background: transparent;
-  }
-
-  .components {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.75rem;
   }
 </style>

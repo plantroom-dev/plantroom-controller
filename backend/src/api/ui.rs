@@ -45,7 +45,11 @@ struct UiFile {
 }
 
 pub async fn get_ui(State(reader): State<UiReader>, uri: Uri) -> Response {
-    match read(&reader, uri.path()).await {
+    let file = match read(&reader, uri.path()).await {
+        None if is_page(uri.path()) => read(&reader, "/").await,
+        file => file,
+    };
+    match file {
         Some(file) => (
             [
                 (CONTENT_TYPE, file.content_type),
@@ -56,6 +60,10 @@ pub async fn get_ui(State(reader): State<UiReader>, uri: Uri) -> Response {
             .into_response(),
         None => StatusCode::NOT_FOUND.into_response(),
     }
+}
+
+fn is_page(path: &str) -> bool {
+    Path::new(path).extension().is_none()
 }
 
 async fn read(reader: &UiReader, path: &str) -> Option<UiFile> {

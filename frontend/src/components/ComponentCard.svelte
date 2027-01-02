@@ -1,6 +1,7 @@
 <script lang="ts">
-  import type { ComponentInfo } from "./api";
-  import type { LiveValues } from "./liveValues.svelte";
+  import type { ComponentInfo } from "../lib/api";
+  import { flash } from "../lib/flash.svelte";
+  import type { LiveValues } from "../lib/liveValues.svelte";
 
   let { component, live }: { component: ComponentInfo; live: LiveValues } = $props();
 </script>
@@ -18,11 +19,9 @@
           <td class="kind">{kind}</td>
           <td class="type">{type}</td>
           <td class="value-cell">
-            {#key live.flashes[path]}
-              <span class={{ flash: path in live.flashes }}>
-                {String(path in live.values ? live.values[path] : value)}
-              </span>
-            {/key}
+            <span {@attach flash(() => live.flashes[path])}>
+              {String(path in live.values ? live.values[path] : value)}
+            </span>
           </td>
         </tr>
       {/each}
