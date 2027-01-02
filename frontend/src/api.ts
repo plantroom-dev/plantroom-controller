@@ -1,8 +1,8 @@
-export type PropertyKind = "input" | "output" | "config" | "state";
+export type PropertyKind = "input" | "output" | "config";
 
-export type PropertyType = "any" | "bool" | "int" | "real" | "string" | "list";
+export type PropertyType = "any" | "bool" | "int" | "real" | "string";
 
-export type JsonValue = boolean | number | string | null | { [key: string]: JsonValue };
+export type JsonValue = boolean | number | string | null;
 
 export interface PropertyInfo {
   path: string;
