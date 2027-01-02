@@ -39,6 +39,10 @@ export interface Dashboard {
   toggles: DashboardToggle[];
 }
 
+export interface Program {
+  modules: Record<string, string>;
+}
+
 /** Values of every property, keyed by the full property path. */
 export type Values = Record<string, JsonValue>;
 
@@ -57,6 +61,28 @@ export function fetchState(): Promise<State> {
 
 export function fetchDashboard(): Promise<Dashboard> {
   return get<Dashboard>("/api/dashboard");
+}
+
+export function fetchProgram(): Promise<Program> {
+  return get<Program>("/api/program");
+}
+
+export class ProgramError extends Error {}
+
+export async function updateProgram(program: Program): Promise<void> {
+  const response = await fetch("/api/program", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(program),
+  });
+  if (!response.ok) {
+    const body = (await response.json().catch(() => undefined)) as { error?: string } | undefined;
+    if (response.status === 400 && body?.error) {
+      throw new ProgramError(body.error);
+    }
+
+    throw new Error(body?.error ?? `${response.status} ${response.statusText} updating the program`);
+  }
 }
 
 export function pressButton(id: string): Promise<void> {

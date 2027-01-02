@@ -3,14 +3,17 @@
 
   import { fetchDashboard, fetchState, type Dashboard, type State } from "./lib/api";
   import { useLiveValues } from "./lib/liveValues.svelte";
+  import { editor } from "./lib/programEditor.svelte";
   import DashboardPage from "./pages/DashboardPage.svelte";
   import NotFoundPage from "./pages/NotFoundPage.svelte";
+  import ProgramPage from "./pages/ProgramPage.svelte";
   import StatePage from "./pages/StatePage.svelte";
   import { followLink, router } from "./lib/router.svelte";
 
   const pages = [
     { path: "/", name: "Dashboard" },
     { path: "/state", name: "State" },
+    { path: "/program", name: "Program" },
   ];
   const pageName = $derived(pages.find(({ path }) => path === router.path)?.name ?? "Page not found");
 
@@ -28,12 +31,24 @@
     }
   }
 
-  onMount(() => {
-    run(async () => {
+  function refresh() {
+    return run(async () => {
       [programState, dashboard] = await Promise.all([fetchState(), fetchDashboard()]);
     });
+  }
+
+  onMount(() => {
+    refresh();
   });
 </script>
+
+<svelte:window
+  onbeforeunload={(event) => {
+    if (editor.dirty) {
+      event.preventDefault();
+    }
+  }}
+/>
 
 <svelte:head>
   <title>{pageName} - Plantroom Controller</title>
@@ -44,7 +59,12 @@
     <h1>Plantroom</h1>
     <nav>
       {#each pages as { path, name } (path)}
-        <a href={path} aria-current={router.path === path ? "page" : undefined} onclick={followLink}>{name}</a>
+        <a href={path} aria-current={router.path === path ? "page" : undefined} onclick={followLink}>
+          {name}
+          {#if path === "/program" && editor.dirty}
+            <span class="dot" role="img" aria-label="Undeployed changes" title="Undeployed changes"></span>
+          {/if}
+        </a>
       {/each}
     </nav>
     <span class="status status-{live.status}">{live.status}</span>
@@ -62,6 +82,8 @@
     {#if programState}
       <StatePage {programState} {live} />
     {/if}
+  {:else if router.path === "/program"}
+    <ProgramPage onDeployed={refresh} />
   {:else}
     <NotFoundPage />
   {/if}
@@ -69,6 +91,10 @@
 
 <style>
   .app {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    min-height: 100vh;
     padding: 1rem;
   }
 
@@ -97,6 +123,15 @@
 
   nav a[aria-current="page"] {
     border-bottom-color: currentColor;
+  }
+
+  .dot {
+    display: inline-block;
+    width: 0.5rem;
+    height: 0.5rem;
+    margin-left: 0.25rem;
+    border-radius: 50%;
+    background: #d9a02b;
   }
 
   .status {
